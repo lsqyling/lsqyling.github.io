@@ -212,7 +212,7 @@
   
   
   <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="en">
-    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/2026/07/27/GitworktreeManual/">
+    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/2026/12/07/CppExceptionReport/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="image" content="/images/rabbit_cartoon.jpeg">
@@ -226,7 +226,7 @@
       <header class="post-header">
         <h2 class="post-title" itemprop="name headline">
           
-            <a href="/2026/07/27/GitworktreeManual/" class="post-title-link" itemprop="url">Git Worktree 完全手册</a>
+            <a href="/2026/12/07/CppExceptionReport/" class="post-title-link" itemprop="url">C++ 异常机制拆解报告：为什么 Google 不用 C++ 异常？</a>
         </h2>
 
         <div class="post-meta">
@@ -235,16 +235,10 @@
                 <i class="far fa-calendar"></i>
               </span>
               <span class="post-meta-item-text">Posted on</span>
+              
 
-              <time title="Created: 2026-07-27 20:32:36" itemprop="dateCreated datePublished" datetime="2026-07-27T20:32:36+08:00">2026-07-27</time>
+              <time title="Created: 2026-12-07 20:05:00 / Modified: 20:07:59" itemprop="dateCreated datePublished" datetime="2026-12-07T20:05:00+08:00">2026-12-07</time>
             </span>
-              <span class="post-meta-item">
-                <span class="post-meta-item-icon">
-                  <i class="far fa-calendar-check"></i>
-                </span>
-                <span class="post-meta-item-text">Edited on</span>
-                <time title="Modified: 2026-07-29 11:24:47" itemprop="dateModified" datetime="2026-07-29T11:24:47+08:00">2026-07-29</time>
-              </span>
 
           
 
@@ -258,12 +252,14 @@
 
       
           <blockquote>
-<p>前言: 什么是 Git Worktree？<br />
-Git Worktree 允许你在同一个 Git 仓库中，同时拥有多个独立的工作目录，每个目录可以检出不同的分支.</p>
+<p>前言：这是 B 站《C++ 拆解室》EP15《为什么 Google 不用 C++ 异常？》的文字拆解报告。一个已经进入 C++ 三十多年的核心特性，为什么今天仍被 Google、LLVM 明令禁用？答案要回到 1990 年定下的四条规矩：<strong>终止而非恢复、零开销查表、只处理同步错误、放弃编译期检查</strong>。本文按时间线拆开这四条规矩的来龙去脉，并用视频作者的实测数据，把异常与 <code>std::expected</code> 的真实开销摆在一起对比。</p>
+</blockquote>
+<blockquote>
+<p>视频地址：<a target="_blank" rel="noopener" href="https://www.bilibili.com/video/BV16mkazUEJR/">https://www.bilibili.com/video/BV16mkazUEJR/</a>　｜　时长 24:07　｜　整理于 2026-12-07</p>
 </blockquote>
           <!--noindex-->
             <div class="post-button">
-              <a class="btn" href="/2026/07/27/GitworktreeManual/#more" rel="contents">
+              <a class="btn" href="/2026/12/07/CppExceptionReport/#more" rel="contents">
                 Read more &raquo;
               </a>
             </div>
@@ -287,7 +283,7 @@ Git Worktree 允许你在同一个 Git 仓库中，同时拥有多个独立的�
   
   
   <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="en">
-    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/2026/07/25/yidaoyunTrainingSummary/">
+    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/2026/08/12/practicalLesson30/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="image" content="/images/rabbit_cartoon.jpeg">
@@ -301,7 +297,273 @@ Git Worktree 允许你在同一个 Git 仓库中，同时拥有多个独立的�
       <header class="post-header">
         <h2 class="post-title" itemprop="name headline">
           
-            <a href="/2026/07/25/yidaoyunTrainingSummary/" class="post-title-link" itemprop="url">易道云 C++ 培训学习总结</a>
+            <a href="/2026/08/12/practicalLesson30/" class="post-title-link" itemprop="url">Lesson 30 — The Death of a Ghost 口语例句集</a>
+        </h2>
+
+        <div class="post-meta">
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-calendar"></i>
+              </span>
+              <span class="post-meta-item-text">Posted on</span>
+              
+
+              <time title="Created: 2026-08-12 10:39:10 / Modified: 11:17:49" itemprop="dateCreated datePublished" datetime="2026-08-12T10:39:10+08:00">2026-08-12</time>
+            </span>
+
+          
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+          <p>前言: 本文为《Lesson 30 — The Death of a Ghost》口语例句集。课文讲述一个家族用「闹鬼」传说守护秘密的荒诞反转故事：情节层层铺垫、结尾出人意料，是学习叙事与悬念表达的绝佳材料。本集共 167 句——词汇口语 71 句、雅思口语 96 句，全部摘录自课文深度解析材料，按课文句序分组、连续编号。建议先通读课文理解情节，再逐组跟读背诵本集例句，重点体会 haunt、ghost、villager 等词在口语中的地道用法。</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/2026/08/12/practicalLesson30/#more" rel="contents">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
+      
+    </div>
+
+    
+    
+    
+      <footer class="post-footer">
+        <div class="post-eof"></div>
+      </footer>
+  </article>
+  
+  
+  
+
+      
+  
+  
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="en">
+    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/2026/08/12/practicalLesson32/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/rabbit_cartoon.jpeg">
+      <meta itemprop="name" content="lsqyling">
+      <meta itemprop="description" content="技术分享">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="积累沉淀">
+    </span>
+      <header class="post-header">
+        <h2 class="post-title" itemprop="name headline">
+          
+            <a href="/2026/08/12/practicalLesson32/" class="post-title-link" itemprop="url">Lesson 32 — The Elkor 口语例句集</a>
+        </h2>
+
+        <div class="post-meta">
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-calendar"></i>
+              </span>
+              <span class="post-meta-item-text">Posted on</span>
+              
+
+              <time title="Created: 2026-08-12 10:39:10 / Modified: 11:17:49" itemprop="dateCreated datePublished" datetime="2026-08-12T10:39:10+08:00">2026-08-12</time>
+            </span>
+
+          
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+          <p>前言: 本文为《Lesson 32 — The Elkor》口语例句集。课文讲述一艘名为 Elkor 的沉船在海底沉睡多年后重见天日：打捞队伍从残骸中取出航海日志与船员遗物，一段被海水封存的往事随之浮出水面，用词精准、细节丰富。本集共 182 句——词汇口语 102 句、雅思口语 80 句，全部摘录自课文深度解析材料，按课文句序分组、连续编号。建议先通读课文了解打捞经过，再逐组跟读本集例句，重点掌握 salvage、logbook、relic 等词的搭配用法。</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/2026/08/12/practicalLesson32/#more" rel="contents">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
+      
+    </div>
+
+    
+    
+    
+      <footer class="post-footer">
+        <div class="post-eof"></div>
+      </footer>
+  </article>
+  
+  
+  
+
+      
+  
+  
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="en">
+    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/2026/08/12/practicalLesson31/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/rabbit_cartoon.jpeg">
+      <meta itemprop="name" content="lsqyling">
+      <meta itemprop="description" content="技术分享">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="积累沉淀">
+    </span>
+      <header class="post-header">
+        <h2 class="post-title" itemprop="name headline">
+          
+            <a href="/2026/08/12/practicalLesson31/" class="post-title-link" itemprop="url">Lesson 31 — A Lovable Eccentric 口语例句集</a>
+        </h2>
+
+        <div class="post-meta">
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-calendar"></i>
+              </span>
+              <span class="post-meta-item-text">Posted on</span>
+              
+
+              <time title="Created: 2026-08-12 10:39:10 / Modified: 11:17:49" itemprop="dateCreated datePublished" datetime="2026-08-12T10:39:10+08:00">2026-08-12</time>
+            </span>
+
+          
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+          <p>前言: 本文为《Lesson 31 — A Lovable Eccentric》口语例句集。课文刻画了一位可爱又古怪的怪人 Richard Colson：他看似寒酸却收藏名画，行为乖张却心地纯真，用幽默笔触探讨了「怪癖」与「世俗」之间的张力。本集共 152 句——词汇口语 68 句、雅思口语 84 句，全部摘录自课文深度解析材料，按课文句序分组、连续编号。建议先通读课文感受人物性格，再逐组学习本集例句，重点积累 eccentric、disregard、convention 等词的地道表达。</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/2026/08/12/practicalLesson31/#more" rel="contents">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
+      
+    </div>
+
+    
+    
+    
+      <footer class="post-footer">
+        <div class="post-eof"></div>
+      </footer>
+  </article>
+  
+  
+  
+
+      
+  
+  
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="en">
+    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/2026/07/31/CppBase-VFuncEx/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/rabbit_cartoon.jpeg">
+      <meta itemprop="name" content="lsqyling">
+      <meta itemprop="description" content="技术分享">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="积累沉淀">
+    </span>
+      <header class="post-header">
+        <h2 class="post-title" itemprop="name headline">
+          
+            <a href="/2026/07/31/CppBase-VFuncEx/" class="post-title-link" itemprop="url">关于C++中虚函数的实现机制与异常的讨论</a>
+        </h2>
+
+        <div class="post-meta">
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-calendar"></i>
+              </span>
+              <span class="post-meta-item-text">Posted on</span>
+              
+
+              <time title="Created: 2026-07-31 17:13:07 / Modified: 17:24:22" itemprop="dateCreated datePublished" datetime="2026-07-31T17:13:07+08:00">2026-07-31</time>
+            </span>
+
+          
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+          <blockquote>
+<p>前言：理解编译器对C++虚函数的实现机理,让coding知其然,知其所以然. 异常引入也是探讨代码对错误处理的方式, 同样也是非常重要的.</p>
+</blockquote>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/2026/07/31/CppBase-VFuncEx/#more" rel="contents">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
+      
+    </div>
+
+    
+    
+    
+      <footer class="post-footer">
+        <div class="post-eof"></div>
+      </footer>
+  </article>
+  
+  
+  
+
+      
+  
+  
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="en">
+    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/2026/07/27/GitworktreeManual/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/rabbit_cartoon.jpeg">
+      <meta itemprop="name" content="lsqyling">
+      <meta itemprop="description" content="技术分享">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="积累沉淀">
+    </span>
+      <header class="post-header">
+        <h2 class="post-title" itemprop="name headline">
+          
+            <a href="/2026/07/27/GitworktreeManual/" class="post-title-link" itemprop="url">Git Worktree 手册</a>
         </h2>
 
         <div class="post-meta">
@@ -311,14 +573,14 @@ Git Worktree 允许你在同一个 Git 仓库中，同时拥有多个独立的�
               </span>
               <span class="post-meta-item-text">Posted on</span>
 
-              <time title="Created: 2026-07-25 16:23:01" itemprop="dateCreated datePublished" datetime="2026-07-25T16:23:01+08:00">2026-07-25</time>
+              <time title="Created: 2026-07-27 20:32:36" itemprop="dateCreated datePublished" datetime="2026-07-27T20:32:36+08:00">2026-07-27</time>
             </span>
               <span class="post-meta-item">
                 <span class="post-meta-item-icon">
                   <i class="far fa-calendar-check"></i>
                 </span>
                 <span class="post-meta-item-text">Edited on</span>
-                <time title="Modified: 2026-07-27 18:49:42" itemprop="dateModified" datetime="2026-07-27T18:49:42+08:00">2026-07-27</time>
+                <time title="Modified: 2026-07-29 12:10:44" itemprop="dateModified" datetime="2026-07-29T12:10:44+08:00">2026-07-29</time>
               </span>
 
           
@@ -332,10 +594,13 @@ Git Worktree 允许你在同一个 Git 仓库中，同时拥有多个独立的�
     <div class="post-body" itemprop="articleBody">
 
       
-          <p>写个自己的话: 在人工智能的时代, 不知道自己还能否从事程序员这个职业(AI Vibe coding).有过焦虑, 有过迷惘, 在时代的浪潮下个人的命运总是随波逐流. 每天都被Ai的新闻所震撼, 其实内心非常希望自己也能逐浪前行,做一个不被时代抛弃的人.</p>
+          <blockquote>
+<p>前言: 什么是 Git Worktree？<br />
+Git Worktree 允许你在同一个 Git 仓库中，同时拥有多个独立的工作目录，每个目录可以检出不同的分支.</p>
+</blockquote>
           <!--noindex-->
             <div class="post-button">
-              <a class="btn" href="/2026/07/25/yidaoyunTrainingSummary/#more" rel="contents">
+              <a class="btn" href="/2026/07/27/GitworktreeManual/#more" rel="contents">
                 Read more &raquo;
               </a>
             </div>
@@ -464,7 +729,7 @@ Git Worktree 允许你在同一个 Git 仓库中，同时拥有多个独立的�
                   <i class="far fa-calendar-check"></i>
                 </span>
                 <span class="post-meta-item-text">Edited on</span>
-                <time title="Modified: 2026-07-26 10:03:49" itemprop="dateModified" datetime="2026-07-26T10:03:49+08:00">2026-07-26</time>
+                <time title="Modified: 2026-11-02 20:16:38" itemprop="dateModified" datetime="2026-11-02T20:16:38+08:00">2026-11-02</time>
               </span>
 
           
@@ -651,296 +916,6 @@ Git Worktree 允许你在同一个 Git 仓库中，同时拥有多个独立的�
   
   
 
-      
-  
-  
-  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="en">
-    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/2026/07/17/GlazeVM%E6%89%8B%E5%86%8C/">
-
-    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
-      <meta itemprop="image" content="/images/rabbit_cartoon.jpeg">
-      <meta itemprop="name" content="lsqyling">
-      <meta itemprop="description" content="技术分享">
-    </span>
-
-    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
-      <meta itemprop="name" content="积累沉淀">
-    </span>
-      <header class="post-header">
-        <h2 class="post-title" itemprop="name headline">
-          
-            <a href="/2026/07/17/GlazeVM%E6%89%8B%E5%86%8C/" class="post-title-link" itemprop="url">GlazeVM 使用手册</a>
-        </h2>
-
-        <div class="post-meta">
-            <span class="post-meta-item">
-              <span class="post-meta-item-icon">
-                <i class="far fa-calendar"></i>
-              </span>
-              <span class="post-meta-item-text">Posted on</span>
-
-              <time title="Created: 2026-07-17 20:00:50" itemprop="dateCreated datePublished" datetime="2026-07-17T20:00:50+08:00">2026-07-17</time>
-            </span>
-              <span class="post-meta-item">
-                <span class="post-meta-item-icon">
-                  <i class="far fa-calendar-check"></i>
-                </span>
-                <span class="post-meta-item-text">Edited on</span>
-                <time title="Modified: 2026-07-28 13:02:43" itemprop="dateModified" datetime="2026-07-28T13:02:43+08:00">2026-07-28</time>
-              </span>
-
-          
-
-        </div>
-      </header>
-
-    
-    
-    
-    <div class="post-body" itemprop="articleBody">
-
-      
-          <blockquote>
-<p>前言: 基于配置文件生成的 GlazeWM 平铺窗口管理器使用指南</p>
-</blockquote>
-          <!--noindex-->
-            <div class="post-button">
-              <a class="btn" href="/2026/07/17/GlazeVM%E6%89%8B%E5%86%8C/#more" rel="contents">
-                Read more &raquo;
-              </a>
-            </div>
-          <!--/noindex-->
-        
-      
-    </div>
-
-    
-    
-    
-      <footer class="post-footer">
-        <div class="post-eof"></div>
-      </footer>
-  </article>
-  
-  
-  
-
-      
-  
-  
-  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="en">
-    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/2026/07/14/RemoteCtrl/">
-
-    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
-      <meta itemprop="image" content="/images/rabbit_cartoon.jpeg">
-      <meta itemprop="name" content="lsqyling">
-      <meta itemprop="description" content="技术分享">
-    </span>
-
-    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
-      <meta itemprop="name" content="积累沉淀">
-    </span>
-      <header class="post-header">
-        <h2 class="post-title" itemprop="name headline">
-          
-            <a href="/2026/07/14/RemoteCtrl/" class="post-title-link" itemprop="url">RemoteCtrl项目</a>
-        </h2>
-
-        <div class="post-meta">
-            <span class="post-meta-item">
-              <span class="post-meta-item-icon">
-                <i class="far fa-calendar"></i>
-              </span>
-              <span class="post-meta-item-text">Posted on</span>
-
-              <time title="Created: 2026-07-14 12:03:56" itemprop="dateCreated datePublished" datetime="2026-07-14T12:03:56+08:00">2026-07-14</time>
-            </span>
-              <span class="post-meta-item">
-                <span class="post-meta-item-icon">
-                  <i class="far fa-calendar-check"></i>
-                </span>
-                <span class="post-meta-item-text">Edited on</span>
-                <time title="Modified: 2026-07-27 18:46:12" itemprop="dateModified" datetime="2026-07-27T18:46:12+08:00">2026-07-27</time>
-              </span>
-
-          
-
-        </div>
-      </header>
-
-    
-    
-    
-    <div class="post-body" itemprop="articleBody">
-
-      
-          <p>前言：<strong>RemoteCtrl</strong> 是一个基于 <strong>C++20</strong> 协程的远程控制软件，支持文件管理、远程桌面监控、远程终端控制等功能。客户端使用 <strong>Qt5 GUI</strong>，服务端使用 <strong>coronet</strong> 异步 I/O 协程库。</p>
-          <!--noindex-->
-            <div class="post-button">
-              <a class="btn" href="/2026/07/14/RemoteCtrl/#more" rel="contents">
-                Read more &raquo;
-              </a>
-            </div>
-          <!--/noindex-->
-        
-      
-    </div>
-
-    
-    
-    
-      <footer class="post-footer">
-        <div class="post-eof"></div>
-      </footer>
-  </article>
-  
-  
-  
-
-      
-  
-  
-  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="en">
-    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/2026/07/05/reactor-epoll/">
-
-    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
-      <meta itemprop="image" content="/images/rabbit_cartoon.jpeg">
-      <meta itemprop="name" content="lsqyling">
-      <meta itemprop="description" content="技术分享">
-    </span>
-
-    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
-      <meta itemprop="name" content="积累沉淀">
-    </span>
-      <header class="post-header">
-        <h2 class="post-title" itemprop="name headline">
-          
-            <a href="/2026/07/05/reactor-epoll/" class="post-title-link" itemprop="url">Reactor 高性能网络服务器项目架构设计报告</a>
-        </h2>
-
-        <div class="post-meta">
-            <span class="post-meta-item">
-              <span class="post-meta-item-icon">
-                <i class="far fa-calendar"></i>
-              </span>
-              <span class="post-meta-item-text">Posted on</span>
-
-              <time title="Created: 2026-07-05 15:00:38" itemprop="dateCreated datePublished" datetime="2026-07-05T15:00:38+08:00">2026-07-05</time>
-            </span>
-              <span class="post-meta-item">
-                <span class="post-meta-item-icon">
-                  <i class="far fa-calendar-check"></i>
-                </span>
-                <span class="post-meta-item-text">Edited on</span>
-                <time title="Modified: 2026-07-27 18:46:51" itemprop="dateModified" datetime="2026-07-27T18:46:51+08:00">2026-07-27</time>
-              </span>
-
-          
-
-        </div>
-      </header>
-
-    
-    
-    
-    <div class="post-body" itemprop="articleBody">
-
-      
-          <p>前言：一个“Reactor”的小故事（可忽略）在一个叫做并发国度的地方，开发者们每天都在为“高并发”而头疼。最早，他们只会写“阻塞式”的网络程序：对每个连接都创建一个线程来处理，结果线程爆炸式增长，占用大量内存，性能也很 快遇到瓶颈。 后来，他们学会了 select 和 poll ，通过I/O多路复用来同时处理多个连接。可是当连接数进一步 增加，select 和 poll 的效率又跟不上了，操作复杂不说，频繁的轮询也浪费了大量CPU资源。</p>
-          <!--noindex-->
-            <div class="post-button">
-              <a class="btn" href="/2026/07/05/reactor-epoll/#more" rel="contents">
-                Read more &raquo;
-              </a>
-            </div>
-          <!--/noindex-->
-        
-      
-    </div>
-
-    
-    
-    
-      <footer class="post-footer">
-        <div class="post-eof"></div>
-      </footer>
-  </article>
-  
-  
-  
-
-      
-  
-  
-  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="en">
-    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/2026/07/04/newconcepten/">
-
-    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
-      <meta itemprop="image" content="/images/rabbit_cartoon.jpeg">
-      <meta itemprop="name" content="lsqyling">
-      <meta itemprop="description" content="技术分享">
-    </span>
-
-    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
-      <meta itemprop="name" content="积累沉淀">
-    </span>
-      <header class="post-header">
-        <h2 class="post-title" itemprop="name headline">
-          
-            <a href="/2026/07/04/newconcepten/" class="post-title-link" itemprop="url">新概念英语第三册 — 重点词汇短语</a>
-        </h2>
-
-        <div class="post-meta">
-            <span class="post-meta-item">
-              <span class="post-meta-item-icon">
-                <i class="far fa-calendar"></i>
-              </span>
-              <span class="post-meta-item-text">Posted on</span>
-
-              <time title="Created: 2026-07-04 17:51:26" itemprop="dateCreated datePublished" datetime="2026-07-04T17:51:26+08:00">2026-07-04</time>
-            </span>
-              <span class="post-meta-item">
-                <span class="post-meta-item-icon">
-                  <i class="far fa-calendar-check"></i>
-                </span>
-                <span class="post-meta-item-text">Edited on</span>
-                <time title="Modified: 2026-07-26 10:05:55" itemprop="dateModified" datetime="2026-07-26T10:05:55+08:00">2026-07-26</time>
-              </span>
-
-          
-
-        </div>
-      </header>
-
-    
-    
-    
-    <div class="post-body" itemprop="articleBody">
-
-      
-          <p>前言：你认为在现代并且职业还是程序猿 还有必要学好英语吗？ Deepseek— <strong>答案是肯定的：非常有必要，而且比十年前更重要。</strong></p>
-          <!--noindex-->
-            <div class="post-button">
-              <a class="btn" href="/2026/07/04/newconcepten/#more" rel="contents">
-                Read more &raquo;
-              </a>
-            </div>
-          <!--/noindex-->
-        
-      
-    </div>
-
-    
-    
-    
-      <footer class="post-footer">
-        <div class="post-eof"></div>
-      </footer>
-  </article>
-  
-  
-  
-
 
   
   <nav class="pagination">
@@ -1012,7 +987,7 @@ Git Worktree 允许你在同一个 Git 仓库中，同时拥有多个独立的�
       <div class="site-state-item site-state-posts">
           <a href="/archives/">
         
-          <span class="site-state-item-count">31</span>
+          <span class="site-state-item-count">35</span>
           <span class="site-state-item-name">posts</span>
         </a>
       </div>
