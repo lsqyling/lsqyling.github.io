@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2">
+<meta name="theme-color" content="#222">
+<meta name="generator" content="Hexo 6.3.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+<link rel="stylesheet" href="/lib/font-awesome/css/all.min.css">
+
+<script id="hexo-configurations">
+    var NexT = window.NexT || {};
+    var CONFIG = {"hostname":"lsqyling.github.io","root":"/","scheme":"Gemini","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"default"},"back2top":{"enable":true,"sidebar":true,"scrollpercent":true},"bookmark":{"enable":false,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.xml"};
+  </script>
+
+  <meta name="description" content="前言：本文整理自公众号文章《吃透 Linux 内存，先看懂 MMU 与地址翻译》，按「虚拟地址 → 拆页 → 四级查表 → TLB → 缺页」的主线重新组织，并在本机（WSL2 &#x2F; x86-64 &#x2F; GCC 15.2 &#x2F; glibc 2.43）实跑了原文中的两段示例代码，补上实测输出。   原文：https:&#x2F;&#x2F;mp.weixin.qq.com&#x2F;s&#x2F;XFE9V2LSi8Zkwh4h6VAZDw">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Linux MMU 与地址翻译拆解报告">
+<meta property="og:url" content="https://lsqyling.github.io/2026/12/07/LinuxMMUAddressTranslation/index.html">
+<meta property="og:site_name" content="积累沉淀">
+<meta property="og:description" content="前言：本文整理自公众号文章《吃透 Linux 内存，先看懂 MMU 与地址翻译》，按「虚拟地址 → 拆页 → 四级查表 → TLB → 缺页」的主线重新组织，并在本机（WSL2 &#x2F; x86-64 &#x2F; GCC 15.2 &#x2F; glibc 2.43）实跑了原文中的两段示例代码，补上实测输出。   原文：https:&#x2F;&#x2F;mp.weixin.qq.com&#x2F;s&#x2F;XFE9V2LSi8Zkwh4h6VAZDw">
+<meta property="og:locale" content="en_US">
+<meta property="article:published_time" content="2026-12-07T12:45:00.000Z">
+<meta property="article:modified_time" content="2026-12-07T12:39:32.560Z">
+<meta property="article:author" content="lsqyling">
+<meta property="article:tag" content="CS">
+<meta property="article:tag" content="Linux">
+<meta property="article:tag" content="内存管理">
+<meta name="twitter:card" content="summary">
+
+<link rel="canonical" href="https://lsqyling.github.io/2026/12/07/LinuxMMUAddressTranslation/">
+
+
+<script id="page-configurations">
+  // https://hexo.io/docs/variables.html
+  CONFIG.page = {
+    sidebar: "",
+    isHome : false,
+    isPost : true,
+    lang   : 'en'
+  };
+</script>
+
+  <title>Linux MMU 与地址翻译拆解报告 | 积累沉淀</title>
+  
+
+
+
+
+
+
+  <noscript>
+  <style>
+  .use-motion .brand,
+  .use-motion .menu-item,
+  .sidebar-inner,
+  .use-motion .post-block,
+  .use-motion .pagination,
+  .use-motion .comments,
+  .use-motion .post-header,
+  .use-motion .post-body,
+  .use-motion .collection-header { opacity: initial; }
+
+  .use-motion .site-title,
+  .use-motion .site-subtitle {
+    opacity: initial;
+    top: initial;
+  }
+
+  .use-motion .logo-line-before i { left: initial; }
+  .use-motion .logo-line-after i { right: initial; }
+  </style>
+</noscript>
+
+<!-- hexo injector head_end start -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hexo-math@4.0.0/dist/style.css">
+<script type="module" src="https://cdn.jsdelivr.net/npm/mermaid@latest/dist/mermaid.esm.min.mjs">
+    mermaid.initialize(
+      startOnLoad: true,
+    );
+    </script><!-- hexo injector head_end end --></head>
+<script>
+  (function() {
+    // 只检测当前页面是否包含 mermaid 图表
+    if (document.querySelector('.mermaid')) {
+      var script = document.createElement('script');
+      script.src = 'https://cdn.bootcdn.net/ajax/libs/mermaid/10.9.0/mermaid.min.js';
+      script.async = true;  // 异步加载，不阻塞渲染
+      script.onload = function() {
+        // 库加载完成后初始化并自动渲染
+        mermaid.initialize({
+          startOnLoad: true,
+          theme: 'default',
+          securityLevel: 'loose',
+          suppressErrorRendering: true
+        });
+        // 注意：不需要再调用 mermaid.run()，因为 startOnLoad: true 会自动处理
+      };
+      document.head.appendChild(script);
+    }
+  })();
+</script>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="container use-motion">
+    <div class="headband"></div>
+
+    <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="Toggle navigation bar">
+      <span class="toggle-line toggle-line-first"></span>
+      <span class="toggle-line toggle-line-middle"></span>
+      <span class="toggle-line toggle-line-last"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <span class="logo-line-before"><i></i></span>
+      <h1 class="site-title">积累沉淀</h1>
+      <span class="logo-line-after"><i></i></span>
+    </a>
+      <p class="site-subtitle" itemprop="description">待山花烂漫，化茧成蝶</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+
+<nav class="site-nav">
+  <ul id="menu" class="main-menu menu">
+        <li class="menu-item menu-item-home">
+
+    <a href="/" rel="section"><i class="fa fa-home fa-fw"></i>Home</a>
+
+  </li>
+        <li class="menu-item menu-item-tags">
+
+    <a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>Tags</a>
+
+  </li>
+        <li class="menu-item menu-item-archives">
+
+    <a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>Archives</a>
+
+  </li>
+        <li class="menu-item menu-item-logs">
+
+    <a href="/logs/" rel="section"><i class="fa fa-sync-alt fa-fw"></i>Logs</a>
+
+  </li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>Search
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+        <div class="search-header">
+  <span class="search-icon">
+    <i class="fa fa-search"></i>
+  </span>
+  <div class="search-input-container">
+    <input autocomplete="off" autocapitalize="off"
+           placeholder="Searching..." spellcheck="false"
+           type="search" class="search-input">
+  </div>
+  <span class="popup-btn-close">
+    <i class="fa fa-times-circle"></i>
+  </span>
+</div>
+<div id="search-result">
+  <div id="no-result">
+    <i class="fa fa-spinner fa-pulse fa-5x fa-fw"></i>
+  </div>
+</div>
+
+    </div>
+  </div>
+
+</div>
+    </header>
+
+    
+  <div class="reading-progress-bar"></div>
+
+
+    <main class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          
+
+          <div class="content post posts-expand">
+            
+
+    
+  
+  
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="en">
+    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/2026/12/07/LinuxMMUAddressTranslation/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/rabbit_cartoon.jpeg">
+      <meta itemprop="name" content="lsqyling">
+      <meta itemprop="description" content="技术分享">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="积累沉淀">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          Linux MMU 与地址翻译拆解报告
+        </h1>
+
+        <div class="post-meta">
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-calendar"></i>
+              </span>
+              <span class="post-meta-item-text">Posted on</span>
+              
+
+              <time title="Created: 2026-12-07 20:45:00 / Modified: 20:39:32" itemprop="dateCreated datePublished" datetime="2026-12-07T20:45:00+08:00">2026-12-07</time>
+            </span>
+
+          
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        <blockquote>
+<p>前言：本文整理自公众号文章《吃透 Linux 内存，先看懂 MMU 与地址翻译》，按「虚拟地址 → 拆页 → 四级查表 → TLB → 缺页」的主线重新组织，并在本机（WSL2 / x86-64 / GCC 15.2 / glibc 2.43）实跑了原文中的两段示例代码，补上实测输出。</p>
+</blockquote>
+<blockquote>
+<p>原文：<a target="_blank" rel="noopener" href="https://mp.weixin.qq.com/s/XFE9V2LSi8Zkwh4h6VAZDw">https://mp.weixin.qq.com/s/XFE9V2LSi8Zkwh4h6VAZDw</a></p>
+</blockquote>
+<span id="more"></span>
+<h2 id="0-文档信息"><a class="markdownIt-Anchor" href="#0-文档信息"></a> 0. 文档信息</h2>
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>原文标题</td>
+<td>吃透 Linux 内存，先看懂 MMU 与地址翻译</td>
+</tr>
+<tr>
+<td>作者</td>
+<td>往事敬秋风（微信公众号）</td>
+</tr>
+<tr>
+<td>原文链接</td>
+<td><a target="_blank" rel="noopener" href="https://mp.weixin.qq.com/s/XFE9V2LSi8Zkwh4h6VAZDw">https://mp.weixin.qq.com/s/XFE9V2LSi8Zkwh4h6VAZDw</a></td>
+</tr>
+<tr>
+<td>整理日期</td>
+<td>2026-12-07</td>
+</tr>
+<tr>
+<td>验证环境</td>
+<td>WSL2 / Linux 6.18 / x86-64 / GCC 15.2 / glibc 2.43</td>
+</tr>
+<tr>
+<td>整理说明</td>
+<td>按原文主线重新组织，并实际编译运行了文中两段示例程序；标「补充」处为整理者依据公开资料添加，非原文内容</td>
+</tr>
+</tbody>
+</table>
+<p><strong>阅读提示</strong>：原文面向后端与系统方向工程师，落点是「搭好虚拟内存的认知框架」，而不是罗列内核源码。本报告保留这条主线，把散落的概念压成一条链路：<strong>虚拟地址 → 拆分 → 四级查表 → TLB → 缺页</strong>。</p>
+<hr />
+<h2 id="1-一页速览"><a class="markdownIt-Anchor" href="#1-一页速览"></a> 1. 一页速览</h2>
+<ol>
+<li><strong><code>%p</code> 打印出来的从来不是物理地址</strong>。程序里所有指针、所有 <code>&amp;x</code>、所有 <code>malloc</code> 返回值都是虚拟地址，真实物理地址要由 CPU 内的 MMU 配合页表翻译得到。</li>
+<li><strong>翻译是硬件干的，页表是内核建的</strong>。MMU 负责查表、拼地址、查权限；内核负责在缺页和权限异常时补页、共享、回收。两者分工是理解后面一切的前提。</li>
+<li><strong>x86-64 用四级页表</strong>：48 位虚拟地址被切成 <code>9 + 9 + 9 + 9 + 12</code>，每级索引 9 位，最低 12 位是页内偏移。偏移在翻译过程中原样保留。</li>
+<li><strong>多级页表的意义是「稀疏」而非「省一次查表」</strong>。只有真正用到的分支才分配下级页表，这是 64 位地址空间能落地的关键。</li>
+<li><strong>TLB 才是性能的关键</strong>。一次翻译最多要 4 次额外访存，靠 TLB 缓存「虚拟页号 → 物理页框号」把命中路径拉回一次访存；大页的价值，本质是让同样的 TLB 表项覆盖更大的地址范围。</li>
+<li><strong>缺页异常不是错误，是正常机制</strong>。按需分配、写时复制、换入换出都靠它；只有「地址非法或权限不符」才会变成 <code>SIGSEGV</code>。</li>
+</ol>
+<hr />
+<h2 id="2-起点p-打印的到底是什么"><a class="markdownIt-Anchor" href="#2-起点p-打印的到底是什么"></a> 2. 起点：<code>%p</code> 打印的到底是什么</h2>
+<p>写 C 程序时，<code>printf(&quot;%p&quot;, p)</code> 得到一串十六进制数。很多人下意识把它当成内存条上的真实位置，这是第一个要打破的直觉。</p>
+<p>程序操作的一律是<strong>虚拟地址</strong>。CPU 发出的地址不会直接送到内存总线，而是先交给 <strong>MMU（Memory Management Unit，内存管理单元）</strong>——它通常集成在 CPU 核内。MMU 的输入是虚拟地址，输出是物理地址，同时顺带完成权限检查。</p>
+<p>MMU 查的页表放在物理内存里，当前用哪张页表由寄存器指定：</p>
+<table>
+<thead>
+<tr>
+<th>架构</th>
+<th>页表基址寄存器</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>x86-64</td>
+<td><code>CR3</code></td>
+<td>指向当前进程 PML4 页表的物理基址</td>
+</tr>
+<tr>
+<td>ARM64</td>
+<td><code>TTBR0</code> / <code>TTBR1</code></td>
+<td>分别对应用户态与内核态地址空间</td>
+</tr>
+</tbody>
+</table>
+<p>进程切换时，内核把基址寄存器换成目标进程的页表基址，地址翻译因此互不干扰。这也是<strong>进程隔离最底层的那道墙</strong>：两个进程里数值相同的指针，经过各自的页表，通常落在完全不同的物理页上。</p>
+<p>一句总结原文的观点：<strong>搞不懂地址翻译、四级页表和 TLB，就只能死记「缺页」「PageCache」这些名词，面试深挖或排查线上内存问题时就容易卡住。</strong></p>
+<hr />
+<h2 id="3-一次访存的完整链路"><a class="markdownIt-Anchor" href="#3-一次访存的完整链路"></a> 3. 一次访存的完整链路</h2>
+<p>把上面几件事串起来，一次普通的内存读，实际发生的是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br></pre></td><td class="code"><pre><span class="line">CPU 发出虚拟地址 VA</span><br><span class="line">        │</span><br><span class="line">        ▼</span><br><span class="line">   ┌─────────┐   命中    ┌──────────────┐</span><br><span class="line">   │   TLB   │──────────▶│ 直接得到物理地址 │</span><br><span class="line">   └─────────┘           └──────┬───────┘</span><br><span class="line">        │ 未命中                │</span><br><span class="line">        ▼                       │</span><br><span class="line">  查 CR3 指向的 PML4            │</span><br><span class="line">        → PDPT → PDT → PT       │</span><br><span class="line">        （每级一次访存）          │</span><br><span class="line">        ▼                       │</span><br><span class="line">  PTE 中的物理页框号 + 页内偏移   │</span><br><span class="line">        ▼                       ▼</span><br><span class="line">  权限检查通过 ──────────▶ 访问物理内存</span><br><span class="line">        │</span><br><span class="line">        │ 页不在内存 / 权限不符 / 地址非法</span><br><span class="line">        ▼</span><br><span class="line">   触发 #PF，陷入内核</span><br><span class="line">        ├─ 分配物理页、建立映射（按需分配）</span><br><span class="line">        ├─ 复制一份新页（写时复制）</span><br><span class="line">        └─ 判定非法，向进程发送 SIGSEGV</span><br></pre></td></tr></table></figure>
+<p>关键在于最后那个分支：<strong>MMU 自己不做任何补救</strong>。它只负责发现「这一页没法访问」，然后把控制权交给内核，由内核决定是补页、复制、共享，还是直接杀进程。这套「硬件发现问题、软件决定策略」的分工，是后面所有内存管理机制的接口。</p>
+<hr />
+<h2 id="4-分页把地址切成页号-偏移"><a class="markdownIt-Anchor" href="#4-分页把地址切成页号-偏移"></a> 4. 分页：把地址切成「页号 + 偏移」</h2>
+<p>Linux 用分页模型管理内存。物理内存被切成固定大小的<strong>页框（page frame）</strong>，虚拟地址空间被切成同样大小的<strong>页（page）</strong>。最常见的页大小是 4 KB，也可以用 2 MB、1 GB 的<strong>大页（HugePage）</strong>。</p>
+<p>一个虚拟地址因此可以拆成两段：</p>
+<ul>
+<li><strong>虚拟页号（VPN）</strong>：去页表里查对应的物理页框号；</li>
+<li><strong>页内偏移（offset）</strong>：要访问这一页里的第几个字节。</li>
+</ul>
+<p><strong>偏移在翻译过程中保持不变</strong>——因为虚拟页和物理页框一样大，页内位置不需要换算，翻译完成后直接把偏移拼到页框号后面即可。</p>
+<p>x86-64 的四级分页把 48 位虚拟地址切成五段（每段 9 位索引，最后 12 位偏移）：</p>
+<table>
+<thead>
+<tr>
+<th>位域</th>
+<th>名称</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>47:39</td>
+<td>PML4 索引</td>
+<td>在 PML4 表中定位表项</td>
+</tr>
+<tr>
+<td>38:30</td>
+<td>PDPT 索引</td>
+<td>在页目录指针表中定位</td>
+</tr>
+<tr>
+<td>29:21</td>
+<td>PDT 索引</td>
+<td>在页目录中定位</td>
+</tr>
+<tr>
+<td>20:12</td>
+<td>PT 索引</td>
+<td>在页表中定位最终 PTE</td>
+</tr>
+<tr>
+<td>11:0</td>
+<td>页内偏移</td>
+<td>页内字节位置，翻译时不变</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>补充：开启 5 级分页（LA57）后地址扩展到 57 位，会多一级 PML5，索引位变成 <code>9+9+9+9+9+12</code>。日常服务器上仍是四级为主。</p>
+</blockquote>
+<hr />
+<h2 id="5-四级页表稀疏分配才是关键"><a class="markdownIt-Anchor" href="#5-四级页表稀疏分配才是关键"></a> 5. 四级页表：稀疏分配才是关键</h2>
+<p>如果只用<strong>单层页表</strong>，48 位地址空间意味着 2^36 个页表项；每个表项 8 字节，一张表就要 512 GB——还没算上每个进程一张。所以 x86-64 采用<strong>分级查表、稀疏分配</strong>：只有真正用到的地址分支，才逐级分配下级页表。</p>
+<p>走表过程可以概括成五步：</p>
+<ol>
+<li><code>CR3</code> 给出 PML4 的物理基址，用 <strong>PML4 索引</strong>取出 PML4E；</li>
+<li>PML4E 指向 PDPT，用 <strong>PDPT 索引</strong>取出 PDPTE；</li>
+<li>PDPTE 指向 PDT，用 <strong>PDT 索引</strong>取出 PDE；</li>
+<li>PDE 指向 PT，用 <strong>PT 索引</strong>取出 PTE；</li>
+<li>PTE 里存着<strong>物理页框号</strong>，与页内偏移拼接，得到最终物理地址。</li>
+</ol>
+<p>原文用一段代码把地址拆开，我在本机跑了一遍（<code>va = 0x0000555555559000</code>，典型的用户态地址）：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">uint64_t</span> offset   = va &amp; <span class="number">0xFFF</span>;          <span class="comment">/* 位 11:0   页内偏移 */</span></span><br><span class="line"><span class="type">uint64_t</span> pt_idx   = (va &gt;&gt; <span class="number">12</span>) &amp; <span class="number">0x1FF</span>;  <span class="comment">/* 位 20:12  PT  索引 */</span></span><br><span class="line"><span class="type">uint64_t</span> pd_idx   = (va &gt;&gt; <span class="number">21</span>) &amp; <span class="number">0x1FF</span>;  <span class="comment">/* 位 29:21  PD  索引 */</span></span><br><span class="line"><span class="type">uint64_t</span> pdp_idx  = (va &gt;&gt; <span class="number">30</span>) &amp; <span class="number">0x1FF</span>;  <span class="comment">/* 位 38:30  PDPT 索引 */</span></span><br><span class="line"><span class="type">uint64_t</span> pml4_idx = (va &gt;&gt; <span class="number">39</span>) &amp; <span class="number">0x1FF</span>;  <span class="comment">/* 位 47:39  PML4 索引 */</span></span><br></pre></td></tr></table></figure>
+<p>实测输出：</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>值</th>
+<th>十六进制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>虚拟地址</td>
+<td>0x0000555555559000</td>
+<td>—</td>
+</tr>
+<tr>
+<td>PML4 索引</td>
+<td>170</td>
+<td>0xAA</td>
+</tr>
+<tr>
+<td>PDPT 索引</td>
+<td>341</td>
+<td>0x155</td>
+</tr>
+<tr>
+<td>PDT 索引</td>
+<td>170</td>
+<td>0xAA</td>
+</tr>
+<tr>
+<td>PT 索引</td>
+<td>345</td>
+<td>0x159</td>
+</tr>
+<tr>
+<td>页内偏移</td>
+<td>0</td>
+<td>0x0</td>
+</tr>
+</tbody>
+</table>
+<p>这五个数就是这颗 CPU 去查表时要用的「门牌号」。注意 <code>0x555555559000</code> 这种形态正是 Linux 上 PIE 可执行文件的典型地址段，高位的 0 和重复的 <code>0x55</code> 也解释了为什么四级表里前几级索引会重复。</p>
+<hr />
+<h2 id="6-页表项标志位权限检查在硬件里完成"><a class="markdownIt-Anchor" href="#6-页表项标志位权限检查在硬件里完成"></a> 6. 页表项标志位：权限检查在硬件里完成</h2>
+<p>页表项（PTE/PDE 等）不只存物理页框号，还带一组硬件直接识别的标志位。<strong>权限检查由 MMU 在翻译时顺带完成，不需要内核逐次介入</strong>，这是「零成本」权限模型的基础。</p>
+<table>
+<thead>
+<tr>
+<th>标志</th>
+<th>含义</th>
+<th>触发后果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>P</strong>（Present）</td>
+<td>这一页是否在物理内存中</td>
+<td>P=0 时访问触发 #PF，页面可能未分配或被换出</td>
+</tr>
+<tr>
+<td><strong>R/W</strong></td>
+<td>只读 / 可写</td>
+<td>对只读页写入会触发异常</td>
+</tr>
+<tr>
+<td><strong>U/S</strong></td>
+<td>用户态 / 内核态可访问</td>
+<td>内核页不允许用户态直接访问</td>
+</tr>
+<tr>
+<td><strong>A</strong>（Accessed）</td>
+<td>被访问过时硬件置位</td>
+<td>内核据此判断页面是否活跃，用于回收策略</td>
+</tr>
+<tr>
+<td><strong>D</strong>（Dirty）</td>
+<td>被写过时硬件置位</td>
+<td>内容与磁盘不一致，回收前需要写回</td>
+</tr>
+<tr>
+<td><strong>NX</strong></td>
+<td>是否可执行</td>
+<td>置位则禁止从该页取指，是 W^X 的基础</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>补充：还有 <code>G</code>（Global，全局页，进程切换时不刷新 TLB）、<code>PWT/PCD/PAT</code>（缓存策略）等。各位的具体编码在不同架构上不同，但职责一致：<strong>记录页面状态，供硬件判权限，供内核做管理</strong>。</p>
+</blockquote>
+<p>任意一级表项 <code>P=0</code>，硬件就抛 <strong>#PF（Page Fault）</strong>，交给内核处理。</p>
+<hr />
+<h2 id="7-tlb地址翻译的缓存"><a class="markdownIt-Anchor" href="#7-tlb地址翻译的缓存"></a> 7. TLB：地址翻译的缓存</h2>
+<p>多级页表的代价很直接：<strong>每查一级页目录，就要访问一次内存</strong>。一次数据访问如果老老实实走完四级，就要多出四次访存，性能不可接受。</p>
+<p>于是 MMU 内部集成了一块 <strong>TLB（Translation Lookaside Buffer，转译后备缓冲区）</strong>，专门缓存近期用过的「虚拟页号 → 物理页框号」映射：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">/* 仅示意硬件流程，内核 C 代码不能直接调用这几个函数 */</span></span><br><span class="line"><span class="type">unsigned</span> <span class="type">long</span> <span class="title function_">mmu_translate</span><span class="params">(<span class="type">unsigned</span> <span class="type">long</span> va)</span></span><br><span class="line">&#123;</span><br><span class="line">    <span class="type">unsigned</span> <span class="type">long</span> pa;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (tlb_lookup(va, &amp;pa))      <span class="comment">/* TLB 命中：直接返回，不碰页表 */</span></span><br><span class="line">        <span class="keyword">return</span> pa;</span><br><span class="line"></span><br><span class="line">    pa = walk_page_table(va);     <span class="comment">/* TLB miss：完整四级查表，多次访存 */</span></span><br><span class="line">    tlb_insert(va, pa);           <span class="comment">/* 回填 TLB，供下次复用 */</span></span><br><span class="line">    <span class="keyword">return</span> pa;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<h3 id="71-进程切换时-tlb-会失效"><a class="markdownIt-Anchor" href="#71-进程切换时-tlb-会失效"></a> 7.1 进程切换时 TLB 会失效</h3>
+<p>进程切换意味着 <code>CR3</code> 更新、页表换了，TLB 里缓存的旧映射随之作废，需要刷新。内核里对应两个粒度：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">flush_tlb_single(va);   <span class="comment">/* 刷新指定虚拟地址的 TLB 项，开销小 */</span></span><br><span class="line">flush_tlb_all();        <span class="comment">/* 刷新整个 CPU 的 TLB，开销大，尽量少用 */</span></span><br></pre></td></tr></table></figure>
+<p>标记为 <strong>Global</strong> 的页表项不受进程切换影响，可以留在 TLB 里，从而减少频繁刷新带来的损耗。</p>
+<blockquote>
+<p>补充：现代 x86 用 <strong>PCID</strong>、ARM64 用 <strong>ASID</strong> 给 TLB 项打上地址空间标签，切换进程时通常只需换标签而不必全量刷新；配合 <code>INVPCID</code> 可以只失效指定地址空间的表项。</p>
+</blockquote>
+<h3 id="72-大页为什么更快"><a class="markdownIt-Anchor" href="#72-大页为什么更快"></a> 7.2 大页为什么更快</h3>
+<p>原文给了一个很好用的判断：<strong>同样大小的内存，用 2 MB 大页占用的 TLB 表项数量远少于 4 KB 小页。</strong></p>
+<p>假设 TLB 有 64 个表项：</p>
+<table>
+<thead>
+<tr>
+<th>页大小</th>
+<th>64 个 TLB 表项能覆盖的地址范围</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4 KB</td>
+<td>256 KB</td>
+</tr>
+<tr>
+<td>2 MB</td>
+<td>128 MB</td>
+</tr>
+<tr>
+<td>1 GB</td>
+<td>64 GB</td>
+</tr>
+</tbody>
+</table>
+<p>覆盖范围大了三个数量级，连续访问一大块内存时 TLB miss 自然大幅减少——这就是「大块连续内存访问效率更高」背后的硬件原因，而不是玄学。</p>
+<hr />
+<h2 id="8-缺页异常内核介入的三个分支"><a class="markdownIt-Anchor" href="#8-缺页异常内核介入的三个分支"></a> 8. 缺页异常：内核介入的三个分支</h2>
+<p>当 MMU 遇到 <code>P=0</code>、权限不匹配，或地址根本不落在任何合法映射里，就触发缺页异常陷入内核。内核第一件事是<strong>判断这次访问是否合法</strong>，然后分情况处理：</p>
+<table>
+<thead>
+<tr>
+<th>情形</th>
+<th>内核动作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>页面尚未分配，或已被换出</td>
+<td>分配物理页框、建立或恢复页表项；必要时从可执行文件、共享库或 swap 读入内容，然后重新执行这条指令</td>
+</tr>
+<tr>
+<td>写时复制（COW）页</td>
+<td>父子进程共享同一物理页，第一次写入时复制出新页，改写者页表项指向新页，再继续写</td>
+</tr>
+<tr>
+<td>地址非法或权限不符</td>
+<td>判定为错误访问，向进程发送 <code>SIGSEGV</code>，进程通常终止</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>补充：工程上常把缺页再分成 <strong>minor fault</strong>（页已在内存，只缺映射，如 COW、首次映射）和 <strong>major fault</strong>（需要 I/O，如从文件或 swap 读入）。<code>/usr/bin/time -v</code> 里的 minor/major page faults 就是这两个计数；排查启动慢、毛刺时非常有用的指标。</p>
+</blockquote>
+<h3 id="81-按需分配一个可以自己跑的实验"><a class="markdownIt-Anchor" href="#81-按需分配一个可以自己跑的实验"></a> 8.1 按需分配：一个可以自己跑的实验</h3>
+<p><code>malloc</code> 一大块内存时，glibc 往往只在虚拟地址空间里<strong>预留一段区间</strong>，并不马上分配物理页。第一次访问某一页，才触发缺页，由内核补上。</p>
+<p>原文用 <code>/proc/self/statm</code> 观察这个过程（两个数值单位都是页）。我在本机跑 <code>malloc(100MB)</code> + <code>memset</code> 的结果：</p>
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>虚拟页</th>
+<th>常驻物理页</th>
+<th>折合常驻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>malloc</code> 之后，尚未写入</td>
+<td>26296（约 102.7 MB）</td>
+<td>443（约 1.7 MB）</td>
+<td>≈ 1.7%</td>
+</tr>
+<tr>
+<td><code>memset</code> 写完之后</td>
+<td>26296（不变）</td>
+<td>26092（约 101.9 MB）</td>
+<td>≈ 99%</td>
+</tr>
+</tbody>
+</table>
+<p><strong>虚拟页数一动不动，常驻物理页从 1.7 MB 涨到 101.9 MB</strong>——差值对应的就是首次写入时逐页触发缺页、内核逐页分配物理页的过程。这也解释了为什么「<code>malloc</code> 成功」不等于「内存真的到手了」。</p>
+<blockquote>
+<p>补充：不同 glibc 版本、是否启用透明大页（THP）、内存压力大小都会影响具体数值（启用 THP 时缺页次数会显著减少），但趋势一致。想更细地看，可以用 <code>/proc/&lt;pid&gt;/smaps</code> 的 <code>Rss/AnonHugePages</code> 字段。</p>
+</blockquote>
+<hr />
+<h2 id="9-三个高频问题"><a class="markdownIt-Anchor" href="#9-三个高频问题"></a> 9. 三个高频问题</h2>
+<p><strong>Q1：两个进程里的指针值相同，会指向同一块内存吗？</strong><br />
+不会。相同虚拟地址经过各自进程的页表翻译，通常落到不同的物理页。进程隔离就建立在「每进程一张页表」之上；要共享，必须显式建立共享映射（如 <code>mmap(MAP_SHARED)</code>）。</p>
+<p><strong>Q2：为什么 <code>malloc</code> 一大块内存后，第一次访问会有明显停顿？</strong><br />
+因为预留虚拟区间时不分配物理页。第一次访问每一页都可能触发缺页，内核要分配页框、写页表项，必要时还要读入内容——这些开销全部集中在首次触碰（first touch）时。</p>
+<p><strong>Q3：虚拟地址到物理地址的换算到底由谁完成？</strong><br />
+分工如下：<strong>地址拆分与查表由 MMU 硬件完成</strong>；<strong>页表项由内核建立和维护</strong>；<strong>TLB 缓存最近的翻译结果</strong>。一句话：硬件负责速度，内核负责在缺页和权限事件中补页、共享与回收。</p>
+<hr />
+<h2 id="10-这套机制支撑了什么"><a class="markdownIt-Anchor" href="#10-这套机制支撑了什么"></a> 10. 这套机制支撑了什么</h2>
+<p>理解了翻译链路，再回头看那些「零散知识点」，每一个都能找到落点：</p>
+<table>
+<thead>
+<tr>
+<th>上层能力</th>
+<th>与地址翻译的关系</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>进程隔离</td>
+<td>每进程独立页表，同一 VA 映射到不同物理页</td>
+</tr>
+<tr>
+<td>按需分配</td>
+<td>先建虚拟区间，首次访问触发缺页才分配物理页</td>
+</tr>
+<tr>
+<td><code>mmap</code> 灵活映射</td>
+<td>把文件、共享库、匿名内存映射进地址空间，本质是改页表</td>
+</tr>
+<tr>
+<td>写时复制</td>
+<td>共享页先标只读，写入触发 #PF 再复制</td>
+</tr>
+<tr>
+<td>页面回收 / swap</td>
+<td>换出时清 PTE 的 P 位，再访问就触发缺页换入</td>
+</tr>
+<tr>
+<td>大页 / THP</td>
+<td>减少页表层级与 TLB 压力，提升大块内存访问效率</td>
+</tr>
+<tr>
+<td>内存安全（W^X）</td>
+<td>靠 NX 位在页粒度上禁止执行</td>
+</tr>
+</tbody>
+</table>
+<p>原文的收尾判断很准：<strong>页分配器、反向映射、页面回收、swap、大页、NUMA，全部是在「虚拟地址 ↔ 物理地址」这套翻译关系之上，管理页面的分配、共享与回收。</strong> 先把翻译这层打通，后面的主题才有挂靠点。</p>
+<hr />
+<h2 id="11-接下来看什么"><a class="markdownIt-Anchor" href="#11-接下来看什么"></a> 11. 接下来看什么</h2>
+<p>按依赖顺序，建议这样往下走：</p>
+<ol>
+<li><strong>物理页分配</strong>：buddy 分配器、<code>/proc/buddyinfo</code>、内存碎片；</li>
+<li><strong>反向映射（rmap）</strong>：一个物理页被多个进程映射时，如何找到所有 PTE；</li>
+<li><strong>页面回收</strong>：LRU 链表、<code>kswapd</code>、<code>/proc/vmstat</code> 里的 <code>pgscan/pgsteal</code>；</li>
+<li><strong>swap 与文件回写</strong>：major fault 的来源；</li>
+<li><strong>大页与 THP</strong>：<code>/sys/kernel/mm/transparent_hugepage/</code>；</li>
+<li><strong>NUMA</strong>：本地/远端访问延迟，<code>numactl</code>、<code>/sys/devices/system/node/</code>；</li>
+<li><strong>PageCache</strong>：文件页与匿名页的区别，<code>buff/cache</code> 到底算不算「用了内存」。</li>
+</ol>
+<hr />
+<h2 id="12-术语表与延伸阅读"><a class="markdownIt-Anchor" href="#12-术语表与延伸阅读"></a> 12. 术语表与延伸阅读</h2>
+<table>
+<thead>
+<tr>
+<th>术语</th>
+<th>全称 / 含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MMU</td>
+<td>Memory Management Unit，内存管理单元，负责 VA→PA 翻译与权限检查</td>
+</tr>
+<tr>
+<td>VPN / PFN</td>
+<td>虚拟页号 / 物理页框号</td>
+</tr>
+<tr>
+<td>PTE / PDE</td>
+<td>页表项 / 页目录项，存 PFN 与标志位</td>
+</tr>
+<tr>
+<td>#PF</td>
+<td>Page Fault，缺页异常，x86 的中断向量 14</td>
+</tr>
+<tr>
+<td>TLB</td>
+<td>Translation Lookaside Buffer，地址翻译缓存</td>
+</tr>
+<tr>
+<td>COW</td>
+<td>Copy-on-Write，写时复制</td>
+</tr>
+<tr>
+<td>THP</td>
+<td>Transparent Huge Pages，透明大页</td>
+</tr>
+</tbody>
+</table>
+<p><strong>延伸阅读</strong></p>
+<ul>
+<li>原文：<a target="_blank" rel="noopener" href="https://mp.weixin.qq.com/s/XFE9V2LSi8Zkwh4h6VAZDw">https://mp.weixin.qq.com/s/XFE9V2LSi8Zkwh4h6VAZDw</a></li>
+<li>Linux 内核文档 <code>Documentation/mm/</code>：<a target="_blank" rel="noopener" href="https://docs.kernel.org/mm/index.html">https://docs.kernel.org/mm/index.html</a></li>
+<li>Intel SDM Volume 3, Chapter 4（Paging）：<a target="_blank" rel="noopener" href="https://www.intel.com/sdm">https://www.intel.com/sdm</a></li>
+<li>ARM Architecture Reference Manual（VMSA，页表与 TLB）</li>
+<li>LWN 的内存管理系列文章：<a target="_blank" rel="noopener" href="https://lwn.net/Kernel/Index/#Memory_management">https://lwn.net/Kernel/Index/#Memory_management</a></li>
+</ul>
+<hr />
+<h2 id="13-结语"><a class="markdownIt-Anchor" href="#13-结语"></a> 13. 结语</h2>
+<p>这篇文章的价值不在于把页表讲全，而在于<strong>把「虚拟内存」从一个抽象名词还原成一条可验证的硬件链路</strong>：地址怎么切、表怎么走、缓存怎么兜、异常怎么接。</p>
+<p>三个数字足以概括这条链路：</p>
+<ul>
+<li><strong>9 + 9 + 9 + 9 + 12</strong>：48 位地址的五段切法；</li>
+<li><strong>4 次</strong>：一次 TLB miss 最多多出的访存量；</li>
+<li><strong>1.7 MB → 101.9 MB</strong>：<code>malloc</code> 之后到首次写入，常驻内存的真实变化。</li>
+</ul>
+<p>记住这三个数字，再去看 <code>mmap</code>、缺页、swap、PageCache，就不再是孤立的概念，而是同一条链路上的不同环节。</p>
+
+    </div>
+
+    
+    
+    
+        <div class="reward-container">
+  <div>Buy me a coffee please.</div>
+  <button onclick="var qr = document.getElementById('qr'); qr.style.display = (qr.style.display === 'none') ? 'block' : 'none';">
+    Donate
+  </button>
+  <div id="qr" style="display: none;">
+      
+      <div style="display: inline-block;">
+        <img src="/images/wechatpay.jpg" alt="lsqyling WeChat Pay">
+        <p>WeChat Pay</p>
+      </div>
+
+  </div>
+</div>
+
+
+      <footer class="post-footer">
+          
+          <div class="post-tags">
+              <a href="/tags/CS/" rel="tag"><i class="fa fa-tag"></i> CS</a>
+              <a href="/tags/Linux/" rel="tag"><i class="fa fa-tag"></i> Linux</a>
+              <a href="/tags/%E5%86%85%E5%AD%98%E7%AE%A1%E7%90%86/" rel="tag"><i class="fa fa-tag"></i> 内存管理</a>
+          </div>
+
+        
+
+
+        
+    <div class="post-nav">
+      <div class="post-nav-item">
+    <a href="/2026/12/07/CppExceptionReport/" rel="prev" title="C++ 异常机制拆解报告：为什么 Google 不用 C++ 异常？">
+      <i class="fa fa-chevron-left"></i> C++ 异常机制拆解报告：为什么 Google 不用 C++ 异常？
+    </a></div>
+      <div class="post-nav-item"></div>
+    </div>
+      </footer>
+    
+  </article>
+  
+  
+  
+
+
+
+          </div>
+          
+
+<script>
+  window.addEventListener('tabs:register', () => {
+    let { activeClass } = CONFIG.comments;
+    if (CONFIG.comments.storage) {
+      activeClass = localStorage.getItem('comments_active') || activeClass;
+    }
+    if (activeClass) {
+      let activeTab = document.querySelector(`a[href="#comment-${activeClass}"]`);
+      if (activeTab) {
+        activeTab.click();
+      }
+    }
+  });
+  if (CONFIG.comments.storage) {
+    window.addEventListener('tabs:click', event => {
+      if (!event.target.matches('.tabs-comment .tab-content .tab-pane')) return;
+      let commentClass = event.target.classList[1];
+      localStorage.setItem('comments_active', commentClass);
+    });
+  }
+</script>
+
+        </div>
+          
+  
+  <div class="toggle sidebar-toggle">
+    <span class="toggle-line toggle-line-first"></span>
+    <span class="toggle-line toggle-line-middle"></span>
+    <span class="toggle-line toggle-line-last"></span>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-inner">
+
+      <ul class="sidebar-nav motion-element">
+        <li class="sidebar-nav-toc">
+          Table of Contents
+        </li>
+        <li class="sidebar-nav-overview">
+          Overview
+        </li>
+      </ul>
+
+      <!--noindex-->
+      <div class="post-toc-wrap sidebar-panel">
+          <div class="post-toc motion-element"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#0-%E6%96%87%E6%A1%A3%E4%BF%A1%E6%81%AF"><span class="nav-number">1.</span> <span class="nav-text"> 0. 文档信息</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#1-%E4%B8%80%E9%A1%B5%E9%80%9F%E8%A7%88"><span class="nav-number">2.</span> <span class="nav-text"> 1. 一页速览</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#2-%E8%B5%B7%E7%82%B9p-%E6%89%93%E5%8D%B0%E7%9A%84%E5%88%B0%E5%BA%95%E6%98%AF%E4%BB%80%E4%B9%88"><span class="nav-number">3.</span> <span class="nav-text"> 2. 起点：%p 打印的到底是什么</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#3-%E4%B8%80%E6%AC%A1%E8%AE%BF%E5%AD%98%E7%9A%84%E5%AE%8C%E6%95%B4%E9%93%BE%E8%B7%AF"><span class="nav-number">4.</span> <span class="nav-text"> 3. 一次访存的完整链路</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#4-%E5%88%86%E9%A1%B5%E6%8A%8A%E5%9C%B0%E5%9D%80%E5%88%87%E6%88%90%E9%A1%B5%E5%8F%B7-%E5%81%8F%E7%A7%BB"><span class="nav-number">5.</span> <span class="nav-text"> 4. 分页：把地址切成「页号 + 偏移」</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#5-%E5%9B%9B%E7%BA%A7%E9%A1%B5%E8%A1%A8%E7%A8%80%E7%96%8F%E5%88%86%E9%85%8D%E6%89%8D%E6%98%AF%E5%85%B3%E9%94%AE"><span class="nav-number">6.</span> <span class="nav-text"> 5. 四级页表：稀疏分配才是关键</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#6-%E9%A1%B5%E8%A1%A8%E9%A1%B9%E6%A0%87%E5%BF%97%E4%BD%8D%E6%9D%83%E9%99%90%E6%A3%80%E6%9F%A5%E5%9C%A8%E7%A1%AC%E4%BB%B6%E9%87%8C%E5%AE%8C%E6%88%90"><span class="nav-number">7.</span> <span class="nav-text"> 6. 页表项标志位：权限检查在硬件里完成</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#7-tlb%E5%9C%B0%E5%9D%80%E7%BF%BB%E8%AF%91%E7%9A%84%E7%BC%93%E5%AD%98"><span class="nav-number">8.</span> <span class="nav-text"> 7. TLB：地址翻译的缓存</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#71-%E8%BF%9B%E7%A8%8B%E5%88%87%E6%8D%A2%E6%97%B6-tlb-%E4%BC%9A%E5%A4%B1%E6%95%88"><span class="nav-number">8.1.</span> <span class="nav-text"> 7.1 进程切换时 TLB 会失效</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#72-%E5%A4%A7%E9%A1%B5%E4%B8%BA%E4%BB%80%E4%B9%88%E6%9B%B4%E5%BF%AB"><span class="nav-number">8.2.</span> <span class="nav-text"> 7.2 大页为什么更快</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#8-%E7%BC%BA%E9%A1%B5%E5%BC%82%E5%B8%B8%E5%86%85%E6%A0%B8%E4%BB%8B%E5%85%A5%E7%9A%84%E4%B8%89%E4%B8%AA%E5%88%86%E6%94%AF"><span class="nav-number">9.</span> <span class="nav-text"> 8. 缺页异常：内核介入的三个分支</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#81-%E6%8C%89%E9%9C%80%E5%88%86%E9%85%8D%E4%B8%80%E4%B8%AA%E5%8F%AF%E4%BB%A5%E8%87%AA%E5%B7%B1%E8%B7%91%E7%9A%84%E5%AE%9E%E9%AA%8C"><span class="nav-number">9.1.</span> <span class="nav-text"> 8.1 按需分配：一个可以自己跑的实验</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#9-%E4%B8%89%E4%B8%AA%E9%AB%98%E9%A2%91%E9%97%AE%E9%A2%98"><span class="nav-number">10.</span> <span class="nav-text"> 9. 三个高频问题</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#10-%E8%BF%99%E5%A5%97%E6%9C%BA%E5%88%B6%E6%94%AF%E6%92%91%E4%BA%86%E4%BB%80%E4%B9%88"><span class="nav-number">11.</span> <span class="nav-text"> 10. 这套机制支撑了什么</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#11-%E6%8E%A5%E4%B8%8B%E6%9D%A5%E7%9C%8B%E4%BB%80%E4%B9%88"><span class="nav-number">12.</span> <span class="nav-text"> 11. 接下来看什么</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#12-%E6%9C%AF%E8%AF%AD%E8%A1%A8%E4%B8%8E%E5%BB%B6%E4%BC%B8%E9%98%85%E8%AF%BB"><span class="nav-number">13.</span> <span class="nav-text"> 12. 术语表与延伸阅读</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#13-%E7%BB%93%E8%AF%AD"><span class="nav-number">14.</span> <span class="nav-text"> 13. 结语</span></a></li></ol></div>
+      </div>
+      <!--/noindex-->
+
+      <div class="site-overview-wrap sidebar-panel">
+        <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="lsqyling"
+      src="/images/rabbit_cartoon.jpeg">
+  <p class="site-author-name" itemprop="name">lsqyling</p>
+  <div class="site-description" itemprop="description">技术分享</div>
+</div>
+<div class="site-state-wrap motion-element">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+          <a href="/archives/">
+        
+          <span class="site-state-item-count">36</span>
+          <span class="site-state-item-name">posts</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-tags">
+            <a href="/tags/">
+          
+        <span class="site-state-item-count">17</span>
+        <span class="site-state-item-name">tags</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author motion-element">
+      <span class="links-of-author-item">
+        <a href="https://github.com/lsqyling" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;lsqyling" rel="noopener" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="/1058018384@qq.com" title="E-Mail → 1058018384@qq.com"><i class="fa fa-envelope fa-fw"></i>E-Mail</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="https://space.bilibili.com/354741030/favlist" title="Bilibili → https:&#x2F;&#x2F;space.bilibili.com&#x2F;354741030&#x2F;favlist" rel="noopener" target="_blank"><i class="fa custom bilibili fa-fw"></i>Bilibili</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="https://weibo.com/" title="Weibo → https:&#x2F;&#x2F;weibo.com" rel="noopener" target="_blank"><i class="fab fa-weibo fa-fw"></i>Weibo</a>
+      </span>
+  </div>
+
+
+
+      </div>
+        <div class="back-to-top motion-element">
+          <i class="fa fa-arrow-up"></i>
+          <span>0%</span>
+        </div>
+
+    </div>
+  </aside>
+  <div id="sidebar-dimmer"></div>
+
+
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        
+
+        
+
+<div class="copyright">
+  
+  &copy; 
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-heart"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">lsqyling</span>
+</div>
+
+        
+
+
+
+
+
+
+
+
+      </div>
+    </footer>
+  </div>
+
+  
+  <script src="/lib/anime.min.js"></script>
+  <script src="/lib/pjax/pjax.min.js"></script>
+  <script src="/lib/velocity/velocity.min.js"></script>
+  <script src="/lib/velocity/velocity.ui.min.js"></script>
+
+<script src="/js/utils.js"></script>
+
+<script src="/js/motion.js"></script>
+
+
+<script src="/js/schemes/pisces.js"></script>
+
+
+<script src="/js/next-boot.js"></script>
+
+  <script>
+var pjax = new Pjax({
+  selectors: [
+    'head title',
+    '#page-configurations',
+    '.content-wrap',
+    '.post-toc-wrap',
+    '.languages',
+    '#pjax'
+  ],
+  switches: {
+    '.post-toc-wrap': Pjax.switches.innerHTML
+  },
+  analytics: false,
+  cacheBust: false,
+  scrollTo : !CONFIG.bookmark.enable
+});
+
+window.addEventListener('pjax:success', () => {
+  document.querySelectorAll('script[data-pjax], script#page-configurations, #pjax script').forEach(element => {
+    var code = element.text || element.textContent || element.innerHTML || '';
+    var parent = element.parentNode;
+    parent.removeChild(element);
+    var script = document.createElement('script');
+    if (element.id) {
+      script.id = element.id;
+    }
+    if (element.className) {
+      script.className = element.className;
+    }
+    if (element.type) {
+      script.type = element.type;
+    }
+    if (element.src) {
+      script.src = element.src;
+      // Force synchronous loading of peripheral JS.
+      script.async = false;
+    }
+    if (element.dataset.pjax !== undefined) {
+      script.dataset.pjax = '';
+    }
+    if (code !== '') {
+      script.appendChild(document.createTextNode(code));
+    }
+    parent.appendChild(script);
+  });
+  NexT.boot.refresh();
+  // Define Motion Sequence & Bootstrap Motion.
+  if (CONFIG.motion.enable) {
+    NexT.motion.integrator
+      .init()
+      .add(NexT.motion.middleWares.subMenu)
+      .add(NexT.motion.middleWares.postList)
+      .bootstrap();
+  }
+  NexT.utils.updateSidebarPosition();
+});
+</script>
+
+
+
+
+  
+
+
+
+
+  
+<script src="/js/local-search.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <div id="pjax">
+  
+
+  
+
+  
+
+    </div>
+</body>
+</html>
