@@ -24514,6 +24514,7 @@ x_3
 </table>
 <p><strong>延伸阅读</strong></p>
 <ul>
+<li>配套速查卡（面试用）：<a href="/2026/12/09/LinuxMMUCheatsheet/">《Linux MMU 面试速查卡》</a></li>
 <li>原文：<a href="https://mp.weixin.qq.com/s/XFE9V2LSi8Zkwh4h6VAZDw">https://mp.weixin.qq.com/s/XFE9V2LSi8Zkwh4h6VAZDw</a></li>
 <li>Linux 内核文档 <code>Documentation/mm/</code>：<a href="https://docs.kernel.org/mm/index.html">https://docs.kernel.org/mm/index.html</a></li>
 <li>Intel SDM Volume 3, Chapter 4（Paging）：<a href="https://www.intel.com/sdm">https://www.intel.com/sdm</a></li>
@@ -24530,6 +24531,238 @@ x_3
 <li><strong>1.7 MB → 101.9 MB</strong>：<code>malloc</code> 之后到首次写入，常驻内存的真实变化。</li>
 </ul>
 <p>记住这三个数字，再去看 <code>mmap</code>、缺页、swap、PageCache，就不再是孤立的概念，而是同一条链路上的不同环节。</p>
+<blockquote>
+<p>如果只想快速过一遍结论，可直接看配套的<a href="/2026/12/09/LinuxMMUCheatsheet/">《Linux MMU 面试速查卡》</a>；需要推导时再回到本文对应章节。</p>
+</blockquote>
+]]></content>
+      <tags>
+        <tag>CS</tag>
+        <tag>Linux</tag>
+        <tag>内存管理</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>Linux MMU 面试速查卡</title>
+    <url>/2026/12/09/LinuxMMUCheatsheet/</url>
+    <content><![CDATA[<blockquote>
+<p>前言：这是长文<a href="/2026/12/07/LinuxMMUAddressTranslation/">《Linux MMU 与地址翻译拆解报告》</a>的配套速查卡。长文负责把链路推导清楚，本文负责把结论压缩到能在一页内复习完——<strong>每条都是可独立成题的知识点</strong>，数字来自本机实测（WSL2 / x86-64 / GCC 15.2 / glibc 2.43）。</p>
+</blockquote>
+<span id="more"></span>
+<h2 id="0-一句话模型"><a class="markdownIt-Anchor" href="#0-一句话模型"></a> 0. 一句话模型</h2>
+<p><strong>CPU 只发虚拟地址；MMU 查页表翻译成物理地址并校验权限；翻译失败就抛 <code>#PF</code> 交给内核决定补救还是杀进程。</strong></p>
+<ul>
+<li>MMU 在核内：输入 VA、输出 PA，只查表不建表。</li>
+<li>页表在物理内存，由内核维护；当前页表基址：x86 用 <code>CR3</code>，ARM64 用 <code>TTBR0/TTBR1</code>。</li>
+<li>进程切换 = 换页表基址 → <strong>进程隔离的硬件基础</strong>。</li>
+<li>MMU 不做补救：页缺失、权限不符、地址非法，一律陷入内核。</li>
+</ul>
+<h2 id="1-地址怎么切"><a class="markdownIt-Anchor" href="#1-地址怎么切"></a> 1. 地址怎么切</h2>
+<ul>
+<li>默认页 <strong>4 KB</strong>；大页 <strong>2 MB / 1 GB</strong>。</li>
+<li><code>VA = 虚拟页号(VPN) + 页内偏移</code>，<strong>偏移在翻译中不变</strong>，最后拼到物理页框号后面。</li>
+<li>48 位四级分页：<strong>9 + 9 + 9 + 9 + 12</strong>。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>位域</th>
+<th>索引</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>47:39</td>
+<td>PML4</td>
+<td>定位 PML4E</td>
+</tr>
+<tr>
+<td>38:30</td>
+<td>PDPT</td>
+<td>定位 PDPTE</td>
+</tr>
+<tr>
+<td>29:21</td>
+<td>PDT</td>
+<td>定位 PDE</td>
+</tr>
+<tr>
+<td>20:12</td>
+<td>PT</td>
+<td>定位 PTE</td>
+</tr>
+<tr>
+<td>11:0</td>
+<td>偏移</td>
+<td>页内字节位置，不参与查表</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>每级 9 位 = 每表 <strong>512 项</strong>；PTE 8 字节，一张表正好 4 KB —— 这解释了为什么是 9 位。</li>
+<li>5 级分页（LA57）扩到 57 位，多一级 PML5：<code>9×5 + 12</code>。</li>
+</ul>
+<h2 id="2-四级遍历"><a class="markdownIt-Anchor" href="#2-四级遍历"></a> 2. 四级遍历</h2>
+<ul>
+<li>路径：<code>CR3 → PML4 → PDPT → PDT → PT → 物理页框号 + 偏移</code>。</li>
+<li><strong>稀疏分配才是关键</strong>：只给用到的分支建下级页表。若单层页表，48 位要 2^36 项 × 8 B ≈ <strong>512 GB/进程</strong>，不可行。</li>
+<li>TLB miss 时一次翻译最多多出 <strong>4 次访存</strong>。</li>
+<li>实测（<code>va = 0x0000555555559000</code>）：PML4=170、PDPT=341、PD=170、PT=345、偏移=0。</li>
+</ul>
+<h2 id="3-页表项标志位"><a class="markdownIt-Anchor" href="#3-页表项标志位"></a> 3. 页表项标志位</h2>
+<table>
+<thead>
+<tr>
+<th>位</th>
+<th>作用</th>
+<th>后果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>P</strong></td>
+<td>页是否在物理内存</td>
+<td>P=0 → <code>#PF</code></td>
+</tr>
+<tr>
+<td><strong>R/W</strong></td>
+<td>只读 / 可写</td>
+<td>写只读页 → 异常</td>
+</tr>
+<tr>
+<td><strong>U/S</strong></td>
+<td>用户 / 内核可访问</td>
+<td>用户态碰内核页 → 异常</td>
+</tr>
+<tr>
+<td><strong>A</strong></td>
+<td>被访问过（硬件置位）</td>
+<td>内核判断页面活跃度</td>
+</tr>
+<tr>
+<td><strong>D</strong></td>
+<td>被写过（硬件置位）</td>
+<td>回收前需写回</td>
+</tr>
+<tr>
+<td><strong>NX</strong></td>
+<td>是否可执行</td>
+<td>W^X 的实现基础</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>权限检查由 MMU 完成，内核不需要逐次介入 —— 这是“零成本”权限模型的基础。</li>
+<li>任意一级表项 <code>P=0</code> 都会触发缺页。</li>
+</ul>
+<h2 id="4-tlb"><a class="markdownIt-Anchor" href="#4-tlb"></a> 4. TLB</h2>
+<ul>
+<li>缓存 <strong>VPN → 物理页框号</strong>；命中跳过全部查表，未命中才走四级、然后回填。</li>
+<li>进程切换（<code>CR3</code> 变更）使 TLB 失效；<code>G</code>（Global）位可跨进程保留；现代 CPU 用 <strong>PCID / ASID</strong> 打标签避免全量刷新。</li>
+<li>内核接口：<code>flush_tlb_single(va)</code> 便宜，<code>flush_tlb_all()</code> 昂贵。</li>
+<li><strong>大页为什么快</strong>：同样 64 个表项，覆盖范围差别三个数量级。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>页大小</th>
+<th>64 个 TLB 表项覆盖</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4 KB</td>
+<td>256 KB</td>
+</tr>
+<tr>
+<td>2 MB</td>
+<td>128 MB</td>
+</tr>
+<tr>
+<td>1 GB</td>
+<td>64 GB</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-缺页异常"><a class="markdownIt-Anchor" href="#5-缺页异常"></a> 5. 缺页异常</h2>
+<ul>
+<li>触发：<code>P=0</code>、权限不符、地址不在合法映射内。</li>
+<li>三个走向：<strong>未分配/已换出</strong> → 分配页框、建 PTE、必要时读盘；<strong>COW</strong> → 复制新页、改写 PTE；<strong>非法</strong> → 发 <code>SIGSEGV</code>。</li>
+<li>工程分类：<strong>minor fault</strong>（页在内存，只缺映射）与 <strong>major fault</strong>（需要 I/O）；<code>/usr/bin/time -v</code> 可直接看。</li>
+<li><code>malloc</code> 大块内存只预留虚拟区间；<strong>首次触碰才逐页触发缺页</strong>。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>虚拟页</th>
+<th>常驻物理页</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>malloc(100MB)</code> 后未写入</td>
+<td>26296（102.7 MB）</td>
+<td>443（1.7 MB）</td>
+</tr>
+<tr>
+<td><code>memset</code> 写完后</td>
+<td>26296（不变）</td>
+<td>26092（101.9 MB）</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-五个必答问题"><a class="markdownIt-Anchor" href="#6-五个必答问题"></a> 6. 五个必答问题</h2>
+<table>
+<thead>
+<tr>
+<th>问题</th>
+<th>一句话答案</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>两个进程指针值相同，指向同一块内存？</td>
+<td>不，各自页表翻译后通常落到不同物理页</td>
+</tr>
+<tr>
+<td><code>malloc</code> 成功等于内存到手？</td>
+<td>不等于，只拿到虚拟区间，写入时才分配物理页</td>
+</tr>
+<tr>
+<td>翻译由谁完成？</td>
+<td>硬件查表、内核建表、TLB 缓存，三者分工</td>
+</tr>
+<tr>
+<td>缺页是错误吗？</td>
+<td>不是，是正常机制；只有非法访问才变 <code>SIGSEGV</code></td>
+</tr>
+<tr>
+<td>大页为什么快？</td>
+<td>同样的 TLB 表项覆盖大得多的范围，miss 更少</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-五个常见误区"><a class="markdownIt-Anchor" href="#7-五个常见误区"></a> 7. 五个常见误区</h2>
+<ol>
+<li><strong>把 <code>%p</code> 当物理地址</strong>——程序里的一切地址都是虚拟地址。</li>
+<li><strong>认为 <code>malloc</code> 返回就占用了内存</strong>——RSS 要等首次写入才涨。</li>
+<li><strong>把缺页当异常/错误</strong>——它是常规机制，<code>minor fault</code> 天天在发生。</li>
+<li><strong>以为大页只是“少查一级表”</strong>——真正收益是 TLB 覆盖范围变大。</li>
+<li><strong>以为 TLB 命中只看页大小</strong>——局部性同样决定命中率，这也是“连续大块访问更快”的原因。</li>
+</ol>
+<h2 id="8-数字速记"><a class="markdownIt-Anchor" href="#8-数字速记"></a> 8. 数字速记</h2>
+<p><strong>4 KB / 2 MB / 1 GB</strong>（页大小）· <strong>48 位 = 9+9+9+9+12</strong> · <strong>512 项/表、8 B/PTE</strong> · <strong>4 次额外访存</strong> · <strong>4 级（LA57 为 5 级）</strong> · <strong>64 项 TLB 覆盖 256 KB → 128 MB → 64 GB</strong></p>
+<h2 id="9-配套资料"><a class="markdownIt-Anchor" href="#9-配套资料"></a> 9. 配套资料</h2>
+<ul>
+<li>长文推导：<a href="/2026/12/07/LinuxMMUAddressTranslation/">《Linux MMU 与地址翻译拆解报告》</a></li>
+<li>原文：《吃透 Linux 内存，先看懂 MMU 与地址翻译》 <a href="https://mp.weixin.qq.com/s/XFE9V2LSi8Zkwh4h6VAZDw">https://mp.weixin.qq.com/s/XFE9V2LSi8Zkwh4h6VAZDw</a></li>
+<li>内核文档：<a href="https://docs.kernel.org/mm/index.html">https://docs.kernel.org/mm/index.html</a></li>
+<li>Intel SDM Vol.3 Chapter 4（Paging）</li>
+</ul>
+<blockquote>
+<p>复习顺序建议：先用本文过一遍结论，遇到“为什么”再回长文看对应章节——<strong>结论负责记忆，推导负责抗住追问</strong>。</p>
+</blockquote>
 ]]></content>
       <tags>
         <tag>CS</tag>
