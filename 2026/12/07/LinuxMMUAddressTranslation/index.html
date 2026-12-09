@@ -28,7 +28,7 @@
 <meta property="og:description" content="前言：本文整理自公众号文章《吃透 Linux 内存，先看懂 MMU 与地址翻译》，按「虚拟地址 → 拆页 → 四级查表 → TLB → 缺页」的主线重新组织，并在本机（WSL2 &#x2F; x86-64 &#x2F; GCC 15.2 &#x2F; glibc 2.43）实跑了原文中的两段示例代码，补上实测输出。   原文：https:&#x2F;&#x2F;mp.weixin.qq.com&#x2F;s&#x2F;XFE9V2LSi8Zkwh4h6VAZDw">
 <meta property="og:locale" content="en_US">
 <meta property="article:published_time" content="2026-12-07T12:45:00.000Z">
-<meta property="article:modified_time" content="2026-12-09T03:12:12.855Z">
+<meta property="article:modified_time" content="2026-12-09T04:00:18.679Z">
 <meta property="article:author" content="lsqyling">
 <meta property="article:tag" content="CS">
 <meta property="article:tag" content="Linux">
@@ -79,15 +79,15 @@
   </style>
 </noscript>
 
-<!-- hexo injector head_end start --><script type="module" src="https://cdn.jsdelivr.net/npm/mermaid@latest/dist/mermaid.esm.min.mjs">
-    mermaid.initialize(
-      startOnLoad: true,
-    );
-    </script>
+<!-- hexo injector head_end start -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css">
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hexo-math@4.0.0/dist/style.css">
-<!-- hexo injector head_end end --></head>
+<script type="module" src="https://cdn.jsdelivr.net/npm/mermaid@latest/dist/mermaid.esm.min.mjs">
+    mermaid.initialize(
+      startOnLoad: true,
+    );
+    </script><!-- hexo injector head_end end --></head>
 <script>
   (function() {
     // 只检测当前页面是否包含 mermaid 图表
@@ -248,7 +248,7 @@
                   <i class="far fa-calendar-check"></i>
                 </span>
                 <span class="post-meta-item-text">Edited on</span>
-                <time title="Modified: 2026-12-09 11:12:12" itemprop="dateModified" datetime="2026-12-09T11:12:12+08:00">2026-12-09</time>
+                <time title="Modified: 2026-12-09 12:00:18" itemprop="dateModified" datetime="2026-12-09T12:00:18+08:00">2026-12-09</time>
               </span>
 
           
@@ -662,41 +662,340 @@
 </ol>
 <hr />
 <h2 id="12-术语表与延伸阅读"><a class="markdownIt-Anchor" href="#12-术语表与延伸阅读"></a> 12. 术语表与延伸阅读</h2>
+<blockquote>
+<p>按「硬件寄存器 → 页表 → 缺页与内存管理 → 观测工具」分组，只收容易卡住阅读的术语，常见词不列；标「补充」的是正文未展开、但排查线上问题会遇到的。</p>
+</blockquote>
+<h3 id="121-硬件与寄存器"><a class="markdownIt-Anchor" href="#121-硬件与寄存器"></a> 12.1 硬件与寄存器</h3>
 <table>
 <thead>
 <tr>
 <th>术语</th>
-<th>全称 / 含义</th>
+<th>全称</th>
+<th>说明</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>MMU</td>
-<td>Memory Management Unit，内存管理单元，负责 VA→PA 翻译与权限检查</td>
+<td>Memory Management Unit</td>
+<td>核内地址翻译单元，输入 VA、输出 PA，同时完成权限检查</td>
 </tr>
 <tr>
-<td>VPN / PFN</td>
-<td>虚拟页号 / 物理页框号</td>
+<td>VA / PA</td>
+<td>Virtual / Physical Address</td>
+<td>虚拟地址 / 物理地址；程序里的一切地址都是 VA</td>
 </tr>
 <tr>
-<td>PTE / PDE</td>
-<td>页表项 / 页目录项，存 PFN 与标志位</td>
+<td>CR3</td>
+<td>Control Register 3</td>
+<td>x86-64 存放当前 PML4 物理基址；开启 PCID 后低 12 位是 PCID</td>
 </tr>
 <tr>
-<td>#PF</td>
-<td>Page Fault，缺页异常，x86 的中断向量 14</td>
+<td>TTBR0 / TTBR1</td>
+<td>Translation Table Base Register 0 / 1</td>
+<td>ARM64 的页表基址寄存器，分别对应用户态与内核态地址空间</td>
 </tr>
 <tr>
 <td>TLB</td>
-<td>Translation Lookaside Buffer，地址翻译缓存</td>
+<td>Translation Lookaside Buffer</td>
+<td>缓存「虚拟页号 → 物理页框号」的硬件表，命中即跳过查表</td>
 </tr>
 <tr>
-<td>COW</td>
-<td>Copy-on-Write，写时复制</td>
+<td>G（Global）</td>
+<td>Global Page</td>
+<td>全局页标记；置位后进程切换时不失效，减少刷新开销</td>
+</tr>
+<tr>
+<td>PCID</td>
+<td>Process Context ID</td>
+<td>x86 给 TLB 项打地址空间标签，切换进程时不必全量刷新</td>
+</tr>
+<tr>
+<td>ASID</td>
+<td>Address Space ID</td>
+<td>ARM64 中与 PCID 对应的机制</td>
+</tr>
+<tr>
+<td>INVPCID</td>
+<td>Invalidate PCID</td>
+<td>x86 按 PCID 精确失效 TLB 项的指令，比整表刷新便宜</td>
+</tr>
+<tr>
+<td>NX</td>
+<td>No-eXecute</td>
+<td>页表项中的不可执行位，W^X 的实现基础</td>
+</tr>
+<tr>
+<td>W^X</td>
+<td>Write xor Execute</td>
+<td>同一页不可同时可写可执行；JIT 场景的常见约束</td>
+</tr>
+</tbody>
+</table>
+<h3 id="122-页表与地址翻译"><a class="markdownIt-Anchor" href="#122-页表与地址翻译"></a> 12.2 页表与地址翻译</h3>
+<table>
+<thead>
+<tr>
+<th>术语</th>
+<th>全称</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PML4</td>
+<td>Page Map Level 4</td>
+<td>四级分页的最高级页表，由 CR3 指向</td>
+</tr>
+<tr>
+<td>PML5</td>
+<td>Page Map Level 5</td>
+<td>五级分页（LA57）新增的最高级，位于 PML4 之上</td>
+</tr>
+<tr>
+<td>PDPT</td>
+<td>Page-Directory-Pointer Table</td>
+<td>第三级页表，PML4 的下级</td>
+</tr>
+<tr>
+<td>PDT / PD</td>
+<td>Page Directory Table</td>
+<td>第二级页表，PDPT 的下级</td>
+</tr>
+<tr>
+<td>PT</td>
+<td>Page Table</td>
+<td>第一级页表，其表项直接指向物理页框</td>
+</tr>
+<tr>
+<td>PML4E</td>
+<td>PML4 Entry</td>
+<td>PML4 表项，存下一级（PDPT）的物理基址 + 标志位</td>
+</tr>
+<tr>
+<td>PDPTE</td>
+<td>PDPT Entry</td>
+<td>PDPT 表项，存下一级（PDT）的物理基址 + 标志位</td>
+</tr>
+<tr>
+<td>PDE</td>
+<td>Page Directory Entry</td>
+<td>页目录项；置 PS 位时直接映射 2 MB 大页</td>
+</tr>
+<tr>
+<td>PTE</td>
+<td>Page Table Entry</td>
+<td>页表项，存最终物理页框号 + 标志位</td>
+</tr>
+<tr>
+<td>VPN / PFN</td>
+<td>Virtual Page Number / Page Frame Number</td>
+<td>虚拟页号 / 物理页框号</td>
+</tr>
+<tr>
+<td>页框（page frame）</td>
+<td>—</td>
+<td>物理内存的固定大小分块，与虚拟页同尺寸（默认 4 KB）</td>
+</tr>
+<tr>
+<td>页内偏移（offset）</td>
+<td>—</td>
+<td>页内字节位置；翻译过程中原样保留</td>
+</tr>
+<tr>
+<td>页表遍历（page walk）</td>
+<td>—</td>
+<td>从 CR3 起逐级查表、最终取出 PFN 的过程</td>
+</tr>
+<tr>
+<td>PWC</td>
+<td>Page-Walk Cache</td>
+<td>补充：缓存中间级表项（PML4E/PDPTE/PDE），减少重复遍历</td>
+</tr>
+<tr>
+<td>LA57</td>
+<td>Linear Address 57-bit</td>
+<td>x86 的五级分页扩展，虚拟地址扩展到 57 位</td>
+</tr>
+<tr>
+<td>HugePage</td>
+<td>—</td>
+<td>2 MB / 1 GB 的大页，减少页表层级与 TLB 压力</td>
 </tr>
 <tr>
 <td>THP</td>
-<td>Transparent Huge Pages，透明大页</td>
+<td>Transparent Huge Pages</td>
+<td>内核自动合并、对应用透明的大页机制</td>
+</tr>
+</tbody>
+</table>
+<h3 id="123-x86-手册命名与-linux-内核命名对照"><a class="markdownIt-Anchor" href="#123-x86-手册命名与-linux-内核命名对照"></a> 12.3 x86 手册命名与 Linux 内核命名对照</h3>
+<p>读内核源码时最容易「对不上号」的地方——同一层级，手册与代码是两套名字：</p>
+<table>
+<thead>
+<tr>
+<th>x86 手册</th>
+<th>Linux 内核</th>
+<th>层级</th>
+<th>备注</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PML4</td>
+<td><code>pgd</code></td>
+<td>4 级最高</td>
+<td>CR3 指向它</td>
+</tr>
+<tr>
+<td>PML5</td>
+<td><code>p4d</code></td>
+<td>5 级新增</td>
+<td>4 级配置下该层被折叠</td>
+</tr>
+<tr>
+<td>PDPT</td>
+<td><code>pud</code></td>
+<td>第三级</td>
+<td></td>
+</tr>
+<tr>
+<td>PDT</td>
+<td><code>pmd</code></td>
+<td>第二级</td>
+<td><code>pmd</code> 可直接映射大页</td>
+</tr>
+<tr>
+<td>PT</td>
+<td><code>pte</code></td>
+<td>第一级</td>
+<td>最终表项</td>
+</tr>
+</tbody>
+</table>
+<h3 id="124-缺页与内存管理"><a class="markdownIt-Anchor" href="#124-缺页与内存管理"></a> 12.4 缺页与内存管理</h3>
+<table>
+<thead>
+<tr>
+<th>术语</th>
+<th>全称</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#PF</td>
+<td>Page Fault</td>
+<td>x86 异常向量 14（是异常，不是中断）；由 MMU 触发、内核处理</td>
+</tr>
+<tr>
+<td>缺页（page fault）</td>
+<td>—</td>
+<td>翻译失败陷入内核的事件，可能是正常机制，也可能是非法访问</td>
+</tr>
+<tr>
+<td>minor fault</td>
+<td>—</td>
+<td>补充：页已在内存，只缺映射（首次映射、COW）</td>
+</tr>
+<tr>
+<td>major fault</td>
+<td>—</td>
+<td>补充：需要 I/O（从文件或 swap 读入），延迟大头</td>
+</tr>
+<tr>
+<td>按需分配（demand paging）</td>
+<td>—</td>
+<td>先建虚拟映射，首次访问才分配物理页</td>
+</tr>
+<tr>
+<td>first touch</td>
+<td>—</td>
+<td>第一次写入某页，触发缺页并分配页框</td>
+</tr>
+<tr>
+<td>COW</td>
+<td>Copy-on-Write</td>
+<td>写时复制：共享页先标只读，写入时复制出新页</td>
+</tr>
+<tr>
+<td>swap</td>
+<td>—</td>
+<td>匿名页换出到的磁盘区域；换入即一次 major fault</td>
+</tr>
+<tr>
+<td>SIGSEGV</td>
+<td>Segmentation Violation</td>
+<td>非法访问信号（编号 11），进程通常终止</td>
+</tr>
+<tr>
+<td>RSS</td>
+<td>Resident Set Size</td>
+<td>常驻物理内存大小，<code>ps</code>/<code>statm</code> 里的「真实占用」</td>
+</tr>
+<tr>
+<td>PageCache</td>
+<td>—</td>
+<td>文件页缓存；<code>free</code> 里的 <code>buff/cache</code> 大部分来自它</td>
+</tr>
+<tr>
+<td>NUMA</td>
+<td>Non-Uniform Memory Access</td>
+<td>非一致内存访问：跨节点访问延迟更高</td>
+</tr>
+<tr>
+<td>buddy 分配器</td>
+<td>—</td>
+<td>补充：物理页框的伙伴系统分配算法，按 2 的幂阶管理</td>
+</tr>
+<tr>
+<td>rmap</td>
+<td>Reverse Mapping</td>
+<td>补充：由物理页反查所有映射它的 PTE，回收与迁移的前提</td>
+</tr>
+<tr>
+<td>LRU / kswapd</td>
+<td>—</td>
+<td>补充：页面回收链表与后台回收内核线程</td>
+</tr>
+</tbody>
+</table>
+<h3 id="125-观测与工具"><a class="markdownIt-Anchor" href="#125-观测与工具"></a> 12.5 观测与工具</h3>
+<table>
+<thead>
+<tr>
+<th>工具 / 接口</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/proc/self/statm</code></td>
+<td>进程内存概览，字段以页为单位（size、resident、shared…）</td>
+</tr>
+<tr>
+<td><code>/proc/&lt;pid&gt;/smaps</code></td>
+<td>按 VMA 细分内存，含 <code>Rss</code>、<code>Pss</code>、<code>AnonHugePages</code></td>
+</tr>
+<tr>
+<td><code>/proc/buddyinfo</code></td>
+<td>各阶空闲页框数量，判断物理内存碎片</td>
+</tr>
+<tr>
+<td><code>/proc/vmstat</code></td>
+<td>内核内存计数器（<code>pgscan</code>、<code>pgsteal</code>、<code>pgmajfault</code> 等）</td>
+</tr>
+<tr>
+<td><code>/sys/kernel/mm/transparent_hugepage/</code></td>
+<td>THP 开关与策略（<code>enabled</code>、<code>defrag</code>）</td>
+</tr>
+<tr>
+<td><code>numactl</code></td>
+<td>NUMA 节点绑定与查询</td>
+</tr>
+<tr>
+<td><code>/usr/bin/time -v</code></td>
+<td>直接给出 minor / major page faults 计数</td>
 </tr>
 </tbody>
 </table>
@@ -823,7 +1122,7 @@
 
       <!--noindex-->
       <div class="post-toc-wrap sidebar-panel">
-          <div class="post-toc motion-element"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#0-%E6%96%87%E6%A1%A3%E4%BF%A1%E6%81%AF"><span class="nav-number">1.</span> <span class="nav-text"> 0. 文档信息</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#1-%E4%B8%80%E9%A1%B5%E9%80%9F%E8%A7%88"><span class="nav-number">2.</span> <span class="nav-text"> 1. 一页速览</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#2-%E8%B5%B7%E7%82%B9p-%E6%89%93%E5%8D%B0%E7%9A%84%E5%88%B0%E5%BA%95%E6%98%AF%E4%BB%80%E4%B9%88"><span class="nav-number">3.</span> <span class="nav-text"> 2. 起点：%p 打印的到底是什么</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#3-%E4%B8%80%E6%AC%A1%E8%AE%BF%E5%AD%98%E7%9A%84%E5%AE%8C%E6%95%B4%E9%93%BE%E8%B7%AF"><span class="nav-number">4.</span> <span class="nav-text"> 3. 一次访存的完整链路</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#4-%E5%88%86%E9%A1%B5%E6%8A%8A%E5%9C%B0%E5%9D%80%E5%88%87%E6%88%90%E9%A1%B5%E5%8F%B7-%E5%81%8F%E7%A7%BB"><span class="nav-number">5.</span> <span class="nav-text"> 4. 分页：把地址切成「页号 + 偏移」</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#5-%E5%9B%9B%E7%BA%A7%E9%A1%B5%E8%A1%A8%E7%A8%80%E7%96%8F%E5%88%86%E9%85%8D%E6%89%8D%E6%98%AF%E5%85%B3%E9%94%AE"><span class="nav-number">6.</span> <span class="nav-text"> 5. 四级页表：稀疏分配才是关键</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#6-%E9%A1%B5%E8%A1%A8%E9%A1%B9%E6%A0%87%E5%BF%97%E4%BD%8D%E6%9D%83%E9%99%90%E6%A3%80%E6%9F%A5%E5%9C%A8%E7%A1%AC%E4%BB%B6%E9%87%8C%E5%AE%8C%E6%88%90"><span class="nav-number">7.</span> <span class="nav-text"> 6. 页表项标志位：权限检查在硬件里完成</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#7-tlb%E5%9C%B0%E5%9D%80%E7%BF%BB%E8%AF%91%E7%9A%84%E7%BC%93%E5%AD%98"><span class="nav-number">8.</span> <span class="nav-text"> 7. TLB：地址翻译的缓存</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#71-%E8%BF%9B%E7%A8%8B%E5%88%87%E6%8D%A2%E6%97%B6-tlb-%E4%BC%9A%E5%A4%B1%E6%95%88"><span class="nav-number">8.1.</span> <span class="nav-text"> 7.1 进程切换时 TLB 会失效</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#72-%E5%A4%A7%E9%A1%B5%E4%B8%BA%E4%BB%80%E4%B9%88%E6%9B%B4%E5%BF%AB"><span class="nav-number">8.2.</span> <span class="nav-text"> 7.2 大页为什么更快</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#8-%E7%BC%BA%E9%A1%B5%E5%BC%82%E5%B8%B8%E5%86%85%E6%A0%B8%E4%BB%8B%E5%85%A5%E7%9A%84%E4%B8%89%E4%B8%AA%E5%88%86%E6%94%AF"><span class="nav-number">9.</span> <span class="nav-text"> 8. 缺页异常：内核介入的三个分支</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#81-%E6%8C%89%E9%9C%80%E5%88%86%E9%85%8D%E4%B8%80%E4%B8%AA%E5%8F%AF%E4%BB%A5%E8%87%AA%E5%B7%B1%E8%B7%91%E7%9A%84%E5%AE%9E%E9%AA%8C"><span class="nav-number">9.1.</span> <span class="nav-text"> 8.1 按需分配：一个可以自己跑的实验</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#9-%E4%B8%89%E4%B8%AA%E9%AB%98%E9%A2%91%E9%97%AE%E9%A2%98"><span class="nav-number">10.</span> <span class="nav-text"> 9. 三个高频问题</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#10-%E8%BF%99%E5%A5%97%E6%9C%BA%E5%88%B6%E6%94%AF%E6%92%91%E4%BA%86%E4%BB%80%E4%B9%88"><span class="nav-number">11.</span> <span class="nav-text"> 10. 这套机制支撑了什么</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#11-%E6%8E%A5%E4%B8%8B%E6%9D%A5%E7%9C%8B%E4%BB%80%E4%B9%88"><span class="nav-number">12.</span> <span class="nav-text"> 11. 接下来看什么</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#12-%E6%9C%AF%E8%AF%AD%E8%A1%A8%E4%B8%8E%E5%BB%B6%E4%BC%B8%E9%98%85%E8%AF%BB"><span class="nav-number">13.</span> <span class="nav-text"> 12. 术语表与延伸阅读</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#13-%E7%BB%93%E8%AF%AD"><span class="nav-number">14.</span> <span class="nav-text"> 13. 结语</span></a></li></ol></div>
+          <div class="post-toc motion-element"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#0-%E6%96%87%E6%A1%A3%E4%BF%A1%E6%81%AF"><span class="nav-number">1.</span> <span class="nav-text"> 0. 文档信息</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#1-%E4%B8%80%E9%A1%B5%E9%80%9F%E8%A7%88"><span class="nav-number">2.</span> <span class="nav-text"> 1. 一页速览</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#2-%E8%B5%B7%E7%82%B9p-%E6%89%93%E5%8D%B0%E7%9A%84%E5%88%B0%E5%BA%95%E6%98%AF%E4%BB%80%E4%B9%88"><span class="nav-number">3.</span> <span class="nav-text"> 2. 起点：%p 打印的到底是什么</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#3-%E4%B8%80%E6%AC%A1%E8%AE%BF%E5%AD%98%E7%9A%84%E5%AE%8C%E6%95%B4%E9%93%BE%E8%B7%AF"><span class="nav-number">4.</span> <span class="nav-text"> 3. 一次访存的完整链路</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#4-%E5%88%86%E9%A1%B5%E6%8A%8A%E5%9C%B0%E5%9D%80%E5%88%87%E6%88%90%E9%A1%B5%E5%8F%B7-%E5%81%8F%E7%A7%BB"><span class="nav-number">5.</span> <span class="nav-text"> 4. 分页：把地址切成「页号 + 偏移」</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#5-%E5%9B%9B%E7%BA%A7%E9%A1%B5%E8%A1%A8%E7%A8%80%E7%96%8F%E5%88%86%E9%85%8D%E6%89%8D%E6%98%AF%E5%85%B3%E9%94%AE"><span class="nav-number">6.</span> <span class="nav-text"> 5. 四级页表：稀疏分配才是关键</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#6-%E9%A1%B5%E8%A1%A8%E9%A1%B9%E6%A0%87%E5%BF%97%E4%BD%8D%E6%9D%83%E9%99%90%E6%A3%80%E6%9F%A5%E5%9C%A8%E7%A1%AC%E4%BB%B6%E9%87%8C%E5%AE%8C%E6%88%90"><span class="nav-number">7.</span> <span class="nav-text"> 6. 页表项标志位：权限检查在硬件里完成</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#7-tlb%E5%9C%B0%E5%9D%80%E7%BF%BB%E8%AF%91%E7%9A%84%E7%BC%93%E5%AD%98"><span class="nav-number">8.</span> <span class="nav-text"> 7. TLB：地址翻译的缓存</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#71-%E8%BF%9B%E7%A8%8B%E5%88%87%E6%8D%A2%E6%97%B6-tlb-%E4%BC%9A%E5%A4%B1%E6%95%88"><span class="nav-number">8.1.</span> <span class="nav-text"> 7.1 进程切换时 TLB 会失效</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#72-%E5%A4%A7%E9%A1%B5%E4%B8%BA%E4%BB%80%E4%B9%88%E6%9B%B4%E5%BF%AB"><span class="nav-number">8.2.</span> <span class="nav-text"> 7.2 大页为什么更快</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#8-%E7%BC%BA%E9%A1%B5%E5%BC%82%E5%B8%B8%E5%86%85%E6%A0%B8%E4%BB%8B%E5%85%A5%E7%9A%84%E4%B8%89%E4%B8%AA%E5%88%86%E6%94%AF"><span class="nav-number">9.</span> <span class="nav-text"> 8. 缺页异常：内核介入的三个分支</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#81-%E6%8C%89%E9%9C%80%E5%88%86%E9%85%8D%E4%B8%80%E4%B8%AA%E5%8F%AF%E4%BB%A5%E8%87%AA%E5%B7%B1%E8%B7%91%E7%9A%84%E5%AE%9E%E9%AA%8C"><span class="nav-number">9.1.</span> <span class="nav-text"> 8.1 按需分配：一个可以自己跑的实验</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#9-%E4%B8%89%E4%B8%AA%E9%AB%98%E9%A2%91%E9%97%AE%E9%A2%98"><span class="nav-number">10.</span> <span class="nav-text"> 9. 三个高频问题</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#10-%E8%BF%99%E5%A5%97%E6%9C%BA%E5%88%B6%E6%94%AF%E6%92%91%E4%BA%86%E4%BB%80%E4%B9%88"><span class="nav-number">11.</span> <span class="nav-text"> 10. 这套机制支撑了什么</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#11-%E6%8E%A5%E4%B8%8B%E6%9D%A5%E7%9C%8B%E4%BB%80%E4%B9%88"><span class="nav-number">12.</span> <span class="nav-text"> 11. 接下来看什么</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#12-%E6%9C%AF%E8%AF%AD%E8%A1%A8%E4%B8%8E%E5%BB%B6%E4%BC%B8%E9%98%85%E8%AF%BB"><span class="nav-number">13.</span> <span class="nav-text"> 12. 术语表与延伸阅读</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#121-%E7%A1%AC%E4%BB%B6%E4%B8%8E%E5%AF%84%E5%AD%98%E5%99%A8"><span class="nav-number">13.1.</span> <span class="nav-text"> 12.1 硬件与寄存器</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#122-%E9%A1%B5%E8%A1%A8%E4%B8%8E%E5%9C%B0%E5%9D%80%E7%BF%BB%E8%AF%91"><span class="nav-number">13.2.</span> <span class="nav-text"> 12.2 页表与地址翻译</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#123-x86-%E6%89%8B%E5%86%8C%E5%91%BD%E5%90%8D%E4%B8%8E-linux-%E5%86%85%E6%A0%B8%E5%91%BD%E5%90%8D%E5%AF%B9%E7%85%A7"><span class="nav-number">13.3.</span> <span class="nav-text"> 12.3 x86 手册命名与 Linux 内核命名对照</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#124-%E7%BC%BA%E9%A1%B5%E4%B8%8E%E5%86%85%E5%AD%98%E7%AE%A1%E7%90%86"><span class="nav-number">13.4.</span> <span class="nav-text"> 12.4 缺页与内存管理</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#125-%E8%A7%82%E6%B5%8B%E4%B8%8E%E5%B7%A5%E5%85%B7"><span class="nav-number">13.5.</span> <span class="nav-text"> 12.5 观测与工具</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#13-%E7%BB%93%E8%AF%AD"><span class="nav-number">14.</span> <span class="nav-text"> 13. 结语</span></a></li></ol></div>
       </div>
       <!--/noindex-->
 
