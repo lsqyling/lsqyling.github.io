@@ -24111,6 +24111,10 @@ x_3
 <td>WSL2 / Linux 6.18 / x86-64 / GCC 15.2 / glibc 2.43</td>
 </tr>
 <tr>
+<td>术语约定</td>
+<td>缩写首次出现处直接标注中文，后文沿用缩写；完整清单见第 12 节</td>
+</tr>
+<tr>
 <td>整理说明</td>
 <td>按原文主线重新组织，并实际编译运行了文中两段示例程序；标「补充」处为整理者依据公开资料添加，非原文内容</td>
 </tr>
@@ -24120,12 +24124,12 @@ x_3
 <hr />
 <h2 id="1-一页速览"><a class="markdownIt-Anchor" href="#1-一页速览"></a> 1. 一页速览</h2>
 <ol>
-<li><strong><code>%p</code> 打印出来的从来不是物理地址</strong>。程序里所有指针、所有 <code>&amp;x</code>、所有 <code>malloc</code> 返回值都是虚拟地址，真实物理地址要由 CPU 内的 MMU 配合页表翻译得到。</li>
+<li><strong><code>%p</code> 打印出来的从来不是物理地址</strong>。程序里所有指针、所有 <code>&amp;x</code>、所有 <code>malloc</code> 返回值都是虚拟地址，真实物理地址要由 CPU 内的 MMU（内存管理单元）配合页表翻译得到。</li>
 <li><strong>翻译是硬件干的，页表是内核建的</strong>。MMU 负责查表、拼地址、查权限；内核负责在缺页和权限异常时补页、共享、回收。两者分工是理解后面一切的前提。</li>
 <li><strong>x86-64 用四级页表</strong>：48 位虚拟地址被切成 <code>9 + 9 + 9 + 9 + 12</code>，每级索引 9 位，最低 12 位是页内偏移。偏移在翻译过程中原样保留。</li>
 <li><strong>多级页表的意义是「稀疏」而非「省一次查表」</strong>。只有真正用到的分支才分配下级页表，这是 64 位地址空间能落地的关键。</li>
-<li><strong>TLB 才是性能的关键</strong>。一次翻译最多要 4 次额外访存，靠 TLB 缓存「虚拟页号 → 物理页框号」把命中路径拉回一次访存；大页的价值，本质是让同样的 TLB 表项覆盖更大的地址范围。</li>
-<li><strong>缺页异常不是错误，是正常机制</strong>。按需分配、写时复制、换入换出都靠它；只有「地址非法或权限不符」才会变成 <code>SIGSEGV</code>。</li>
+<li><strong>TLB（Translation Lookaside Buffer，转译后备缓冲区）才是性能的关键</strong>。一次翻译最多要 4 次额外访存，靠 TLB 缓存「虚拟页号 → 物理页框号」把命中路径拉回一次访存；大页的价值，本质是让同样的 TLB 表项覆盖更大的地址范围。</li>
+<li><strong>缺页异常不是错误，是正常机制</strong>。按需分配、写时复制、换入换出都靠它；只有「地址非法或权限不符」才会变成 <code>SIGSEGV</code>（段错误信号）。</li>
 </ol>
 <hr />
 <h2 id="2-起点p-打印的到底是什么"><a class="markdownIt-Anchor" href="#2-起点p-打印的到底是什么"></a> 2. 起点：<code>%p</code> 打印的到底是什么</h2>
@@ -24143,7 +24147,7 @@ x_3
 <tbody>
 <tr>
 <td>x86-64</td>
-<td><code>CR3</code></td>
+<td><code>CR3</code>（控制寄存器 3）</td>
 <td>指向当前进程 PML4 页表的物理基址</td>
 </tr>
 <tr>
@@ -24169,7 +24173,7 @@ x_3
 <li><strong>页内偏移（offset）</strong>：要访问这一页里的第几个字节。</li>
 </ul>
 <p><strong>偏移在翻译过程中保持不变</strong>——因为虚拟页和物理页框一样大，页内位置不需要换算，翻译完成后直接把偏移拼到页框号后面即可。</p>
-<p>x86-64 的四级分页把 48 位虚拟地址切成五段（每段 9 位索引，最后 12 位偏移）：</p>
+<p>x86-64 的四级分页把 48 位虚拟地址切成五段（每段 9 位索引，最后 12 位偏移）。五段依次对应五张表：<strong>PML4</strong>（Page Map Level 4，四级页映射表）、<strong>PDPT</strong>（Page-Directory-Pointer Table，页目录指针表）、<strong>PDT</strong>（Page Directory，页目录）、<strong>PT</strong>（Page Table，页表），最后 12 位是页内偏移。</p>
 <table>
 <thead>
 <tr>
@@ -24207,17 +24211,17 @@ x_3
 </tbody>
 </table>
 <blockquote>
-<p>补充：开启 5 级分页（LA57）后地址扩展到 57 位，会多一级 PML5，索引位变成 <code>9+9+9+9+9+12</code>。日常服务器上仍是四级为主。</p>
+<p>补充：开启 5 级分页（LA57，57 位线性地址）后地址扩展到 57 位，会多一级 PML5（第五级页映射表），索引位变成 <code>9+9+9+9+9+12</code>。日常服务器上仍是四级为主。</p>
 </blockquote>
 <hr />
 <h2 id="5-四级页表稀疏分配才是关键"><a class="markdownIt-Anchor" href="#5-四级页表稀疏分配才是关键"></a> 5. 四级页表：稀疏分配才是关键</h2>
 <p>如果只用<strong>单层页表</strong>，48 位地址空间意味着 2^36 个页表项；每个表项 8 字节，一张表就要 512 GB——还没算上每个进程一张。所以 x86-64 采用<strong>分级查表、稀疏分配</strong>：只有真正用到的地址分支，才逐级分配下级页表。</p>
 <p>走表过程可以概括成五步：</p>
 <ol>
-<li><code>CR3</code> 给出 PML4 的物理基址，用 <strong>PML4 索引</strong>取出 PML4E；</li>
-<li>PML4E 指向 PDPT，用 <strong>PDPT 索引</strong>取出 PDPTE；</li>
-<li>PDPTE 指向 PDT，用 <strong>PDT 索引</strong>取出 PDE；</li>
-<li>PDE 指向 PT，用 <strong>PT 索引</strong>取出 PTE；</li>
+<li><code>CR3</code> 给出 PML4 的物理基址，用 <strong>PML4 索引</strong>取出 <strong>PML4E</strong>（PML4 表项）；</li>
+<li>PML4E 指向 PDPT（页目录指针表），用 <strong>PDPT 索引</strong>取出 <strong>PDPTE</strong>（PDPT 表项）；</li>
+<li>PDPTE 指向 PDT（页目录），用 <strong>PDT 索引</strong>取出 <strong>PDE</strong>（页目录项）；</li>
+<li>PDE 指向 PT（页表），用 <strong>PT 索引</strong>取出 <strong>PTE</strong>（页表项）；</li>
 <li>PTE 里存着<strong>物理页框号</strong>，与页内偏移拼接，得到最终物理地址。</li>
 </ol>
 <p>原文用一段代码把地址拆开，我在本机跑了一遍（<code>va = 0x0000555555559000</code>，典型的用户态地址）：</p>
@@ -24264,7 +24268,7 @@ x_3
 </tr>
 </tbody>
 </table>
-<p>这五个数就是这颗 CPU 去查表时要用的「门牌号」。注意 <code>0x555555559000</code> 这种形态正是 Linux 上 PIE 可执行文件的典型地址段，高位的 0 和重复的 <code>0x55</code> 也解释了为什么四级表里前几级索引会重复。</p>
+<p>这五个数就是这颗 CPU 去查表时要用的「门牌号」。注意 <code>0x555555559000</code> 这种形态正是 Linux 上 PIE（位置无关可执行文件）的典型地址段，高位的 0 和重复的 <code>0x55</code> 也解释了为什么四级表里前几级索引会重复。</p>
 <hr />
 <h2 id="6-页表项标志位权限检查在硬件里完成"><a class="markdownIt-Anchor" href="#6-页表项标志位权限检查在硬件里完成"></a> 6. 页表项标志位：权限检查在硬件里完成</h2>
 <p>页表项（PTE/PDE 等）不只存物理页框号，还带一组硬件直接识别的标志位。<strong>权限检查由 MMU 在翻译时顺带完成，不需要内核逐次介入</strong>，这是「零成本」权限模型的基础。</p>
@@ -24303,16 +24307,16 @@ x_3
 <td>内容与磁盘不一致，回收前需要写回</td>
 </tr>
 <tr>
-<td><strong>NX</strong></td>
+<td><strong>NX</strong>（不可执行）</td>
 <td>是否可执行</td>
-<td>置位则禁止从该页取指，是 W^X 的基础</td>
+<td>置位则禁止从该页取指，是 W^X（写异或执行）的基础</td>
 </tr>
 </tbody>
 </table>
 <blockquote>
 <p>补充：还有 <code>G</code>（Global，全局页，进程切换时不刷新 TLB）、<code>PWT/PCD/PAT</code>（缓存策略）等。各位的具体编码在不同架构上不同，但职责一致：<strong>记录页面状态，供硬件判权限，供内核做管理</strong>。</p>
 </blockquote>
-<p>任意一级表项 <code>P=0</code>，硬件就抛 <strong>#PF（Page Fault）</strong>，交给内核处理。</p>
+<p>任意一级表项 <code>P=0</code>，硬件就抛 <strong>#PF（Page Fault，缺页异常）</strong>，交给内核处理。</p>
 <hr />
 <h2 id="7-tlb地址翻译的缓存"><a class="markdownIt-Anchor" href="#7-tlb地址翻译的缓存"></a> 7. TLB：地址翻译的缓存</h2>
 <p>多级页表的代价很直接：<strong>每查一级页目录，就要访问一次内存</strong>。一次数据访问如果老老实实走完四级，就要多出四次访存，性能不可接受。</p>
@@ -24323,7 +24327,7 @@ x_3
 <figure class="highlight c"><table><tr><td class="code"><pre><span class="line">flush_tlb_single(va);   <span class="comment">/* 刷新指定虚拟地址的 TLB 项，开销小 */</span></span><br><span class="line">flush_tlb_all();        <span class="comment">/* 刷新整个 CPU 的 TLB，开销大，尽量少用 */</span></span><br></pre></td></tr></table></figure>
 <p>标记为 <strong>Global</strong> 的页表项不受进程切换影响，可以留在 TLB 里，从而减少频繁刷新带来的损耗。</p>
 <blockquote>
-<p>补充：现代 x86 用 <strong>PCID</strong>、ARM64 用 <strong>ASID</strong> 给 TLB 项打上地址空间标签，切换进程时通常只需换标签而不必全量刷新；配合 <code>INVPCID</code> 可以只失效指定地址空间的表项。</p>
+<p>补充：现代 x86 用 <strong>PCID</strong>（进程上下文 ID）、ARM64 用 <strong>ASID</strong>（地址空间 ID）给 TLB 项打上地址空间标签，切换进程时通常只需换标签而不必全量刷新；配合 <code>INVPCID</code> 可以只失效指定地址空间的表项。</p>
 </blockquote>
 <h3 id="72-大页为什么更快"><a class="markdownIt-Anchor" href="#72-大页为什么更快"></a> 7.2 大页为什么更快</h3>
 <p>原文给了一个很好用的判断：<strong>同样大小的内存，用 2 MB 大页占用的 TLB 表项数量远少于 4 KB 小页。</strong></p>
@@ -24364,7 +24368,7 @@ x_3
 <tbody>
 <tr>
 <td>页面尚未分配，或已被换出</td>
-<td>分配物理页框、建立或恢复页表项；必要时从可执行文件、共享库或 swap 读入内容，然后重新执行这条指令</td>
+<td>分配物理页框、建立或恢复页表项；必要时从可执行文件、共享库或 swap（交换区）读入内容，然后重新执行这条指令</td>
 </tr>
 <tr>
 <td>写时复制（COW）页</td>
@@ -24381,7 +24385,7 @@ x_3
 </blockquote>
 <h3 id="81-按需分配一个可以自己跑的实验"><a class="markdownIt-Anchor" href="#81-按需分配一个可以自己跑的实验"></a> 8.1 按需分配：一个可以自己跑的实验</h3>
 <p><code>malloc</code> 一大块内存时，glibc 往往只在虚拟地址空间里<strong>预留一段区间</strong>，并不马上分配物理页。第一次访问某一页，才触发缺页，由内核补上。</p>
-<p>原文用 <code>/proc/self/statm</code> 观察这个过程（两个数值单位都是页）。我在本机跑 <code>malloc(100MB)</code> + <code>memset</code> 的结果：</p>
+<p>原文用 <code>/proc/self/statm</code>（进程内存概览，两个数值单位都是页）观察这个过程。我在本机跑 <code>malloc(100MB)</code> + <code>memset</code> 的结果：</p>
 <table>
 <thead>
 <tr>
@@ -24408,7 +24412,7 @@ x_3
 </table>
 <p><strong>虚拟页数一动不动，常驻物理页从 1.7 MB 涨到 101.9 MB</strong>——差值对应的就是首次写入时逐页触发缺页、内核逐页分配物理页的过程。这也解释了为什么「<code>malloc</code> 成功」不等于「内存真的到手了」。</p>
 <blockquote>
-<p>补充：不同 glibc 版本、是否启用透明大页（THP）、内存压力大小都会影响具体数值（启用 THP 时缺页次数会显著减少），但趋势一致。想更细地看，可以用 <code>/proc/&lt;pid&gt;/smaps</code> 的 <code>Rss/AnonHugePages</code> 字段。</p>
+<p>补充：不同 glibc 版本、是否启用透明大页（THP）、内存压力大小都会影响具体数值（启用 THP 时缺页次数会显著减少），但趋势一致。想更细地看，可以用 <code>/proc/&lt;pid&gt;/smaps</code> 的 <code>Rss</code>（常驻内存）/<code>AnonHugePages</code> 字段。</p>
 </blockquote>
 <hr />
 <h2 id="9-三个高频问题"><a class="markdownIt-Anchor" href="#9-三个高频问题"></a> 9. 三个高频问题</h2>
@@ -24468,9 +24472,9 @@ x_3
 <li><strong>反向映射（rmap）</strong>：一个物理页被多个进程映射时，如何找到所有 PTE；</li>
 <li><strong>页面回收</strong>：LRU 链表、<code>kswapd</code>、<code>/proc/vmstat</code> 里的 <code>pgscan/pgsteal</code>；</li>
 <li><strong>swap 与文件回写</strong>：major fault 的来源；</li>
-<li><strong>大页与 THP</strong>：<code>/sys/kernel/mm/transparent_hugepage/</code>；</li>
-<li><strong>NUMA</strong>：本地/远端访问延迟，<code>numactl</code>、<code>/sys/devices/system/node/</code>；</li>
-<li><strong>PageCache</strong>：文件页与匿名页的区别，<code>buff/cache</code> 到底算不算「用了内存」。</li>
+<li><strong>大页与 THP</strong>（透明大页）：<code>/sys/kernel/mm/transparent_hugepage/</code>；</li>
+<li><strong>NUMA</strong>（非一致内存访问）：本地/远端访问延迟，<code>numactl</code>、<code>/sys/devices/system/node/</code>；</li>
+<li><strong>PageCache</strong>（页缓存）：文件页与匿名页的区别，<code>buff/cache</code> 到底算不算「用了内存」。</li>
 </ol>
 <hr />
 <h2 id="12-术语表与延伸阅读"><a class="markdownIt-Anchor" href="#12-术语表与延伸阅读"></a> 12. 术语表与延伸阅读</h2>
