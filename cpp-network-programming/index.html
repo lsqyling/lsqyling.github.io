@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2">
+<meta name="theme-color" content="#222">
+<meta name="generator" content="Hexo 6.3.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+<link rel="stylesheet" href="/lib/font-awesome/css/all.min.css">
+
+<script id="hexo-configurations">
+    var NexT = window.NexT || {};
+    var CONFIG = {"hostname":"lsqyling.github.io","root":"/","scheme":"Gemini","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"default"},"back2top":{"enable":true,"sidebar":true,"scrollpercent":true},"bookmark":{"enable":false,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.xml"};
+  </script>
+
+  <meta name="description" content="前言： 服务器网络编程是构建高性能、可扩展、可靠网络服务（如 Web 服务器、数据库、游戏后端、微服务等）的核心技术。其核心围绕 网络通信模型、I&#x2F;O 模型、并发处理、协议实现与性能优化 展开。以下从底层到高层，系统详解服务器网络编程的关键技术。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="CPP网络编程">
+<meta property="og:url" content="https://lsqyling.github.io/cpp-network-programming/index.html">
+<meta property="og:site_name" content="积累沉淀">
+<meta property="og:description" content="前言： 服务器网络编程是构建高性能、可扩展、可靠网络服务（如 Web 服务器、数据库、游戏后端、微服务等）的核心技术。其核心围绕 网络通信模型、I&#x2F;O 模型、并发处理、协议实现与性能优化 展开。以下从底层到高层，系统详解服务器网络编程的关键技术。">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://lsqyling.github.io/images/TCP-interaction-process.png">
+<meta property="og:image" content="https://lsqyling.github.io/images/socket-interaction.png">
+<meta property="og:image" content="https://lsqyling.github.io/images/TCP-server-client-call-relation.png">
+<meta property="og:image" content="https://lsqyling.github.io/images/TCP-handshake.png">
+<meta property="og:image" content="https://lsqyling.github.io/images/TCP-handshake-close.png">
+<meta property="article:published_time" content="2026-03-07T03:28:31.000Z">
+<meta property="article:modified_time" content="2026-12-10T03:43:33.750Z">
+<meta property="article:author" content="lsqyling">
+<meta property="article:tag" content="网络编程">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://lsqyling.github.io/images/TCP-interaction-process.png">
+
+<link rel="canonical" href="https://lsqyling.github.io/cpp-network-programming/">
+
+
+<script id="page-configurations">
+  // https://hexo.io/docs/variables.html
+  CONFIG.page = {
+    sidebar: "",
+    isHome : false,
+    isPost : true,
+    lang   : 'en'
+  };
+</script>
+
+  <title>CPP网络编程 | 积累沉淀</title>
+  
+
+
+
+
+
+
+  <noscript>
+  <style>
+  .use-motion .brand,
+  .use-motion .menu-item,
+  .sidebar-inner,
+  .use-motion .post-block,
+  .use-motion .pagination,
+  .use-motion .comments,
+  .use-motion .post-header,
+  .use-motion .post-body,
+  .use-motion .collection-header { opacity: initial; }
+
+  .use-motion .site-title,
+  .use-motion .site-subtitle {
+    opacity: initial;
+    top: initial;
+  }
+
+  .use-motion .logo-line-before i { left: initial; }
+  .use-motion .logo-line-after i { right: initial; }
+  </style>
+</noscript>
+
+<!-- hexo injector head_end start -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hexo-math@4.0.0/dist/style.css">
+<script type="module" src="https://cdn.jsdelivr.net/npm/mermaid@latest/dist/mermaid.esm.min.mjs">
+    mermaid.initialize(
+      startOnLoad: true,
+    );
+    </script><!-- hexo injector head_end end --></head>
+<script>
+  (function() {
+    // 只检测当前页面是否包含 mermaid 图表
+    if (document.querySelector('.mermaid')) {
+      var script = document.createElement('script');
+      script.src = 'https://cdn.bootcdn.net/ajax/libs/mermaid/10.9.0/mermaid.min.js';
+      script.async = true;  // 异步加载，不阻塞渲染
+      script.onload = function() {
+        // 库加载完成后初始化并自动渲染
+        mermaid.initialize({
+          startOnLoad: true,
+          theme: 'default',
+          securityLevel: 'loose',
+          suppressErrorRendering: true
+        });
+        // 注意：不需要再调用 mermaid.run()，因为 startOnLoad: true 会自动处理
+      };
+      document.head.appendChild(script);
+    }
+  })();
+</script>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="container use-motion">
+    <div class="headband"></div>
+
+    <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="Toggle navigation bar">
+      <span class="toggle-line toggle-line-first"></span>
+      <span class="toggle-line toggle-line-middle"></span>
+      <span class="toggle-line toggle-line-last"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <span class="logo-line-before"><i></i></span>
+      <h1 class="site-title">积累沉淀</h1>
+      <span class="logo-line-after"><i></i></span>
+    </a>
+      <p class="site-subtitle" itemprop="description">待山花烂漫，化茧成蝶</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+
+<nav class="site-nav">
+  <ul id="menu" class="main-menu menu">
+        <li class="menu-item menu-item-home">
+
+    <a href="/" rel="section"><i class="fa fa-home fa-fw"></i>Home</a>
+
+  </li>
+        <li class="menu-item menu-item-tags">
+
+    <a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>Tags</a>
+
+  </li>
+        <li class="menu-item menu-item-archives">
+
+    <a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>Archives</a>
+
+  </li>
+        <li class="menu-item menu-item-logs">
+
+    <a href="/logs/" rel="section"><i class="fa fa-sync-alt fa-fw"></i>Logs</a>
+
+  </li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>Search
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+        <div class="search-header">
+  <span class="search-icon">
+    <i class="fa fa-search"></i>
+  </span>
+  <div class="search-input-container">
+    <input autocomplete="off" autocapitalize="off"
+           placeholder="Searching..." spellcheck="false"
+           type="search" class="search-input">
+  </div>
+  <span class="popup-btn-close">
+    <i class="fa fa-times-circle"></i>
+  </span>
+</div>
+<div id="search-result">
+  <div id="no-result">
+    <i class="fa fa-spinner fa-pulse fa-5x fa-fw"></i>
+  </div>
+</div>
+
+    </div>
+  </div>
+
+</div>
+    </header>
+
+    
+  <div class="reading-progress-bar"></div>
+
+
+    <main class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          
+
+          <div class="content post posts-expand">
+            
+
+    
+  
+  
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="en">
+    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/cpp-network-programming/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/rabbit_cartoon.jpeg">
+      <meta itemprop="name" content="lsqyling">
+      <meta itemprop="description" content="技术分享">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="积累沉淀">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          CPP网络编程
+        </h1>
+
+        <div class="post-meta">
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-calendar"></i>
+              </span>
+              <span class="post-meta-item-text">Posted on</span>
+
+              <time title="Created: 2026-03-07 11:28:31" itemprop="dateCreated datePublished" datetime="2026-03-07T11:28:31+08:00">2026-03-07</time>
+            </span>
+              <span class="post-meta-item">
+                <span class="post-meta-item-icon">
+                  <i class="far fa-calendar-check"></i>
+                </span>
+                <span class="post-meta-item-text">Edited on</span>
+                <time title="Modified: 2026-12-10 11:43:33" itemprop="dateModified" datetime="2026-12-10T11:43:33+08:00">2026-12-10</time>
+              </span>
+
+          
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        <p>前言： 服务器网络编程是构建高性能、可扩展、可靠网络服务（如 Web 服务器、数据库、游戏后端、微服务等）的核心技术。其核心围绕 <strong>网络通信模型、I/O 模型、并发处理、协议实现与性能优化</strong> 展开。以下从底层到高层，系统详解服务器网络编程的关键技术。</p>
+<span id="more"></span>
+<hr />
+<h2 id="一-基础网络通信模型"><a class="markdownIt-Anchor" href="#一-基础网络通信模型"></a> 一、基础：网络通信模型</h2>
+<h3 id="1-osi-与-tcpip-模型"><a class="markdownIt-Anchor" href="#1-osi-与-tcpip-模型"></a> 1. OSI 与 TCP/IP 模型</h3>
+<ul>
+<li>服务器编程主要工作在 <strong>传输层（TCP/UDP）</strong> 和 <strong>应用层（HTTP、gRPC 等）</strong>。</li>
+<li><strong>TCP</strong>：面向连接、可靠、有序、流量控制 → 适用于大多数业务场景（如 Web、数据库）。<br />
+TCP协议基础: 传输控制协议（TCP，Transmission Control Protocol）是一种面向连接的、可靠的、基于字节流的传输层通信协议.交互流程如下图：<br />
+<img src="/images/TCP-interaction-process.png" alt="tcp-interaction" /></li>
+</ul>
+<ul>
+<li><strong>注意：超时才能解决物理连接中断了默认的超时，可能长达两个小时；弥补：心跳包的机制，强制询问双方是否在线，如果终止，或者异常连续超过若干次（三次）。</strong></li>
+</ul>
+<ul>
+<li><strong>UDP</strong>：无连接、不可靠、低延迟 → 适用于实时音视频、DNS、游戏等。</li>
+</ul>
+<h3 id="2-套接字socket"><a class="markdownIt-Anchor" href="#2-套接字socket"></a> 2. 套接字（Socket）</h3>
+<ul>
+<li>是网络编程的抽象接口，由 <strong>IP 地址 + 端口号</strong> 唯一标识一个通信端点。</li>
+</ul>
+<p><img src="/images/socket-interaction.png" alt="socket-interaction" /></p>
+<ul>
+<li>基本操作流程（以 TCP服务端 为例）：  <figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">socket</span>() → <span class="built_in">bind</span>() → <span class="built_in">listen</span>() → <span class="built_in">accept</span>() → <span class="built_in">read</span>()/<span class="built_in">write</span>() → <span class="built_in">close</span>()</span><br></pre></td></tr></table></figure>
+</li>
+<li><strong>监听套接字（Listening Socket）</strong>：用于接收新连接。</li>
+<li><strong>已连接套接字（Connected Socket）</strong>：用于与客户端通信。</li>
+<li>服务端代码：</li>
+</ul>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br><span class="line">109</span><br><span class="line">110</span><br><span class="line">111</span><br><span class="line">112</span><br><span class="line">113</span><br><span class="line">114</span><br><span class="line">115</span><br><span class="line">116</span><br><span class="line">117</span><br><span class="line">118</span><br><span class="line">119</span><br><span class="line">120</span><br><span class="line">121</span><br><span class="line">122</span><br><span class="line">123</span><br><span class="line">124</span><br><span class="line">125</span><br><span class="line">126</span><br><span class="line">127</span><br><span class="line">128</span><br><span class="line">129</span><br><span class="line">130</span><br><span class="line">131</span><br><span class="line">132</span><br><span class="line">133</span><br><span class="line">134</span><br><span class="line">135</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;cstdlib&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;cstring&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;cstdio&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;csignal&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;cerrno&gt;</span></span></span><br><span class="line"></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;unistd.h&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;sys/socket.h&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;netinet/in.h&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;arpa/inet.h&gt;</span></span></span><br><span class="line"></span><br><span class="line"><span class="comment">// echo_server.cpp 为echo 的服务端，接收客服端的连接，并把客服端的消息返回过去</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">constexpr</span> <span class="type">int</span> PORT = <span class="number">8080</span>;</span><br><span class="line"><span class="keyword">constexpr</span> <span class="type">int</span> BUF_SIZE = <span class="number">1024</span>;</span><br><span class="line"></span><br><span class="line"><span class="comment">// 忽略 SIGPIPE 信号，防止写入已关闭连接时进程终止</span></span><br><span class="line"><span class="comment">// 防止在客户端断开后继续写入时进程收到 SIGPIPE 信号而终止（可选，但提高健壮性）。</span></span><br><span class="line"><span class="function"><span class="type">void</span> <span class="title">ignore_sigpipe</span><span class="params">()</span> </span>&#123;</span><br><span class="line">    <span class="keyword">struct</span> <span class="title class_">sigaction</span> sa;</span><br><span class="line">    sa.sa_handler = SIG_IGN;</span><br><span class="line">    <span class="built_in">sigemptyset</span>(&amp;sa.sa_mask);</span><br><span class="line">    sa.sa_flags = <span class="number">0</span>;</span><br><span class="line">    <span class="built_in">sigaction</span>(SIGPIPE, &amp;sa, <span class="literal">nullptr</span>);</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// 循环发送全部数据（处理部分发送）</span></span><br><span class="line"><span class="function"><span class="type">ssize_t</span> <span class="title">writen</span><span class="params">(<span class="type">int</span> fd, <span class="type">const</span> <span class="type">void</span> *buf, <span class="type">size_t</span> n)</span> </span>&#123;</span><br><span class="line">    <span class="type">size_t</span> nleft = n;</span><br><span class="line">    <span class="type">ssize_t</span> nwritten;</span><br><span class="line">    <span class="type">const</span> <span class="type">char</span> *ptr = <span class="built_in">static_cast</span>&lt;<span class="type">const</span> <span class="type">char</span>*&gt;(buf);</span><br><span class="line"></span><br><span class="line">    <span class="keyword">while</span> (nleft &gt; <span class="number">0</span>) &#123;</span><br><span class="line">        nwritten = <span class="built_in">write</span>(fd, ptr, nleft);</span><br><span class="line">        <span class="keyword">if</span> (nwritten &lt; <span class="number">0</span>) &#123;</span><br><span class="line">            <span class="keyword">if</span> (nwritten == <span class="number">-1</span> &amp;&amp; errno == EINTR)</span><br><span class="line">                <span class="keyword">continue</span>; <span class="comment">// 被信号中断，重试</span></span><br><span class="line">            <span class="keyword">return</span> <span class="number">-1</span>;</span><br><span class="line">        &#125; <span class="keyword">else</span> <span class="keyword">if</span> (nwritten == <span class="number">0</span>) &#123;</span><br><span class="line">            <span class="keyword">break</span>; <span class="comment">// EOF</span></span><br><span class="line">        &#125;</span><br><span class="line">        nleft -= nwritten;</span><br><span class="line">        ptr += nwritten;</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">return</span> (n - nleft);</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">()</span></span></span><br><span class="line"><span class="function"></span>&#123;</span><br><span class="line">    <span class="comment">// 忽略 SIGPIPE，防止 write 到关闭的 socket 时进程终止</span></span><br><span class="line">    <span class="built_in">ignore_sigpipe</span>();</span><br><span class="line"></span><br><span class="line">    <span class="comment">//1. 建立socket</span></span><br><span class="line">    <span class="type">int</span> sockfd = <span class="built_in">socket</span>(AF_INET, SOCK_STREAM, <span class="number">0</span>);</span><br><span class="line">    <span class="keyword">if</span> (sockfd &lt; <span class="number">0</span>) &#123;</span><br><span class="line">        std::<span class="built_in">perror</span>(<span class="string">&quot;socket&quot;</span>);</span><br><span class="line">        std::<span class="built_in">exit</span>(<span class="number">1</span>);</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="comment">//2. 设置 SO_REUSEADDR 选项，允许端口重用</span></span><br><span class="line">    <span class="type">int</span> opt = <span class="number">1</span>;</span><br><span class="line">    <span class="keyword">if</span> (<span class="built_in">setsockopt</span>(sockfd, SOL_SOCKET, SO_REUSEADDR, &amp;opt, <span class="built_in">sizeof</span>(opt)) &lt; <span class="number">0</span>) &#123;</span><br><span class="line">        std::<span class="built_in">perror</span>(<span class="string">&quot;setsockopt&quot;</span>);</span><br><span class="line">        <span class="built_in">close</span>(sockfd);</span><br><span class="line">        std::<span class="built_in">exit</span>(<span class="number">1</span>);</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="comment">//3. 绑定地址和端口</span></span><br><span class="line">    <span class="keyword">struct</span> <span class="title class_">sockaddr_in</span> addr_in;</span><br><span class="line">    std::<span class="built_in">memset</span>(&amp;addr_in, <span class="number">0</span>, <span class="built_in">sizeof</span>(addr_in));</span><br><span class="line">    addr_in.sin_family = AF_INET;</span><br><span class="line">    addr_in.sin_addr.s_addr = INADDR_ANY;</span><br><span class="line">    addr_in.sin_port = <span class="built_in">htons</span>(PORT);</span><br><span class="line">    <span class="keyword">if</span> (<span class="built_in">bind</span>(sockfd, <span class="built_in">reinterpret_cast</span>&lt;<span class="type">const</span> sockaddr *&gt;(&amp;addr_in), <span class="built_in">sizeof</span>(addr_in)) &lt; <span class="number">0</span>) &#123;</span><br><span class="line">        std::<span class="built_in">perror</span>(<span class="string">&quot;bind&quot;</span>);</span><br><span class="line">        <span class="built_in">close</span>(sockfd);</span><br><span class="line">        std::<span class="built_in">exit</span>(<span class="number">1</span>);</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="comment">//4. 监听</span></span><br><span class="line">    <span class="keyword">if</span> (<span class="built_in">listen</span>(sockfd, <span class="number">15</span>) &lt; <span class="number">0</span>) &#123;</span><br><span class="line">        std::<span class="built_in">perror</span>(<span class="string">&quot;listen&quot;</span>);</span><br><span class="line">        <span class="built_in">close</span>(sockfd);</span><br><span class="line">        std::<span class="built_in">exit</span>(<span class="number">1</span>);</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    std::<span class="built_in">printf</span>(<span class="string">&quot;Echo server listening on port:%d\n&quot;</span>, PORT);</span><br><span class="line"></span><br><span class="line">    <span class="comment">//5. 循环接收客服端链接</span></span><br><span class="line">    <span class="keyword">struct</span> <span class="title class_">sockaddr_in</span> client_addr;</span><br><span class="line">    <span class="type">socklen_t</span> client_len = <span class="built_in">sizeof</span>(client_addr);</span><br><span class="line">    <span class="type">char</span> buf[BUF_SIZE];</span><br><span class="line"></span><br><span class="line">    <span class="keyword">while</span> (<span class="literal">true</span>) &#123;</span><br><span class="line">        <span class="type">int</span> client_fd;</span><br><span class="line">        <span class="keyword">do</span> &#123;</span><br><span class="line">            client_fd = <span class="built_in">accept</span>(sockfd, <span class="built_in">reinterpret_cast</span>&lt;sockaddr *&gt;(&amp;client_addr), &amp;client_len);</span><br><span class="line">        &#125; <span class="keyword">while</span> (client_fd &lt; <span class="number">0</span> &amp;&amp; errno == EINTR);</span><br><span class="line"></span><br><span class="line">        <span class="keyword">if</span> (client_fd &lt; <span class="number">0</span>) &#123;</span><br><span class="line">            std::<span class="built_in">perror</span>(<span class="string">&quot;accept&quot;</span>);</span><br><span class="line">            <span class="keyword">continue</span>;</span><br><span class="line">        &#125;</span><br><span class="line"></span><br><span class="line">        std::<span class="built_in">printf</span>(<span class="string">&quot;New client from %s:%d\n&quot;</span>, <span class="built_in">inet_ntoa</span>(client_addr.sin_addr), <span class="built_in">ntohs</span>(client_addr.sin_port));</span><br><span class="line"></span><br><span class="line">        <span class="comment">//6. 与客户端交互：接收数据并原样发送回去</span></span><br><span class="line">        <span class="type">ssize_t</span> bytes_read;</span><br><span class="line">        <span class="keyword">while</span> (<span class="literal">true</span>) &#123;</span><br><span class="line">            <span class="comment">// 处理 read 被信号中断的情况</span></span><br><span class="line">            <span class="keyword">do</span> &#123;</span><br><span class="line">                bytes_read = <span class="built_in">read</span>(client_fd, buf, <span class="built_in">sizeof</span>(buf));</span><br><span class="line">            &#125; <span class="keyword">while</span> (bytes_read &lt; <span class="number">0</span> &amp;&amp; errno == EINTR);</span><br><span class="line">            <span class="keyword">if</span> (bytes_read &lt; <span class="number">0</span>) &#123;</span><br><span class="line">                <span class="built_in">perror</span>(<span class="string">&quot;read&quot;</span>);</span><br><span class="line">                <span class="keyword">break</span>;</span><br><span class="line">            &#125;</span><br><span class="line">            <span class="keyword">if</span> (bytes_read == <span class="number">0</span>) &#123;</span><br><span class="line">                <span class="comment">// 客户端关闭连接</span></span><br><span class="line">                <span class="keyword">break</span>;</span><br><span class="line">            &#125;</span><br><span class="line">            <span class="comment">// 使用 writen 确保全部数据被写回</span></span><br><span class="line">            <span class="keyword">if</span> (<span class="built_in">writen</span>(client_fd, buf, bytes_read) != bytes_read) &#123;</span><br><span class="line">                std::<span class="built_in">fprintf</span>(stderr, <span class="string">&quot;write error&quot;</span>);</span><br><span class="line">                <span class="keyword">break</span>;</span><br><span class="line">            &#125;</span><br><span class="line">        &#125;</span><br><span class="line"></span><br><span class="line">        <span class="built_in">close</span>(client_fd);</span><br><span class="line">        std::<span class="built_in">printf</span>(<span class="string">&quot;Client disconnected.&quot;</span> );</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 服务器一般不会执行到这里，但为了完整性，关闭监听 socket</span></span><br><span class="line">    <span class="built_in">close</span>(sockfd);</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> <span class="number">0</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<ul>
+<li>基本操作流程（以 TCP客户端 为例）：  <figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">socket</span>() → <span class="built_in">connect</span>() → <span class="built_in">read</span>()/<span class="built_in">write</span>() → <span class="built_in">close</span>()</span><br></pre></td></tr></table></figure>
+</li>
+<li>客服端代码：</li>
+</ul>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br><span class="line">109</span><br><span class="line">110</span><br><span class="line">111</span><br><span class="line">112</span><br><span class="line">113</span><br><span class="line">114</span><br><span class="line">115</span><br><span class="line">116</span><br><span class="line">117</span><br><span class="line">118</span><br><span class="line">119</span><br><span class="line">120</span><br><span class="line">121</span><br><span class="line">122</span><br><span class="line">123</span><br><span class="line">124</span><br><span class="line">125</span><br><span class="line">126</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;cstdio&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;cstdlib&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;cstring&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;unistd.h&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;sys/socket.h&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;netinet/in.h&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;arpa/inet.h&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;cerrno&gt;</span></span></span><br><span class="line"></span><br><span class="line"><span class="keyword">constexpr</span> <span class="type">int</span> PORT = <span class="number">8080</span>;</span><br><span class="line"><span class="keyword">constexpr</span> <span class="type">int</span> BUF_SIZE = <span class="number">1024</span>;</span><br><span class="line"></span><br><span class="line"><span class="comment">// 循环发送全部数据（处理部分发送）</span></span><br><span class="line"><span class="function"><span class="type">ssize_t</span> <span class="title">writen</span><span class="params">(<span class="type">int</span> fd, <span class="type">const</span> <span class="type">void</span> *buf, <span class="type">size_t</span> n)</span> </span>&#123;</span><br><span class="line">    <span class="type">size_t</span> nleft = n;</span><br><span class="line">    <span class="type">ssize_t</span> nwritten;</span><br><span class="line">    <span class="type">const</span> <span class="type">char</span> *ptr = <span class="built_in">static_cast</span>&lt;<span class="type">const</span> <span class="type">char</span>*&gt;(buf);</span><br><span class="line"></span><br><span class="line">    <span class="keyword">while</span> (nleft &gt; <span class="number">0</span>) &#123;</span><br><span class="line">        nwritten = <span class="built_in">write</span>(fd, ptr, nleft);</span><br><span class="line">        <span class="keyword">if</span> (nwritten &lt; <span class="number">0</span>) &#123;</span><br><span class="line">            <span class="keyword">if</span> (nwritten == <span class="number">-1</span> &amp;&amp; errno == EINTR)</span><br><span class="line">                <span class="keyword">continue</span>; <span class="comment">// 被信号中断，重试</span></span><br><span class="line">            <span class="keyword">return</span> <span class="number">-1</span>;</span><br><span class="line">        &#125; <span class="keyword">else</span> <span class="keyword">if</span> (nwritten == <span class="number">0</span>) &#123;</span><br><span class="line">            <span class="keyword">break</span>; <span class="comment">// EOF</span></span><br><span class="line">        &#125;</span><br><span class="line">        nleft -= nwritten;</span><br><span class="line">        ptr += nwritten;</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">return</span> (n - nleft);</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// 循环接收指定字节数（处理部分接收）</span></span><br><span class="line"><span class="function"><span class="type">ssize_t</span> <span class="title">readn</span><span class="params">(<span class="type">int</span> fd, <span class="type">void</span> *buf, <span class="type">size_t</span> n)</span> </span>&#123;</span><br><span class="line">    <span class="type">size_t</span> nleft = n;</span><br><span class="line">    <span class="type">ssize_t</span> nread;</span><br><span class="line">    <span class="type">char</span> *ptr = <span class="built_in">static_cast</span>&lt;<span class="type">char</span>*&gt;(buf);</span><br><span class="line"></span><br><span class="line">    <span class="keyword">while</span> (nleft &gt; <span class="number">0</span>) &#123;</span><br><span class="line">        nread = <span class="built_in">read</span>(fd, ptr, nleft);</span><br><span class="line">        <span class="keyword">if</span> (nread &lt; <span class="number">0</span>) &#123;</span><br><span class="line">            <span class="keyword">if</span> (nread == <span class="number">-1</span> &amp;&amp; errno == EINTR)</span><br><span class="line">                <span class="keyword">continue</span>; <span class="comment">// 被信号中断，重试</span></span><br><span class="line">            <span class="keyword">return</span> <span class="number">-1</span>;</span><br><span class="line">        &#125; <span class="keyword">else</span> <span class="keyword">if</span> (nread == <span class="number">0</span>) &#123;</span><br><span class="line">            <span class="keyword">break</span>; <span class="comment">// 连接关闭 EOF</span></span><br><span class="line">        &#125;</span><br><span class="line">        nleft -= nread;</span><br><span class="line">        ptr += nread;</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">return</span> (n - nleft); <span class="comment">// 返回实际读取的字节数</span></span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">(<span class="type">int</span> argc, <span class="type">char</span> *argv[])</span> </span>&#123;</span><br><span class="line">    <span class="comment">// 指定服务器 IP（默认为 127.0.0.1）</span></span><br><span class="line">    <span class="type">const</span> <span class="type">char</span> *server_ip = <span class="string">&quot;127.0.0.1&quot;</span>;</span><br><span class="line">    <span class="keyword">if</span> (argc &gt; <span class="number">1</span>) &#123;</span><br><span class="line">        server_ip = argv[<span class="number">1</span>];</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 1. 创建 socket</span></span><br><span class="line">    <span class="type">int</span> sockfd = <span class="built_in">socket</span>(AF_INET, SOCK_STREAM, <span class="number">0</span>);</span><br><span class="line">    <span class="keyword">if</span> (sockfd &lt; <span class="number">0</span>) &#123;</span><br><span class="line">        <span class="built_in">perror</span>(<span class="string">&quot;socket&quot;</span>);</span><br><span class="line">        <span class="built_in">exit</span>(EXIT_FAILURE);</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 2. 设置服务器地址</span></span><br><span class="line">    <span class="keyword">struct</span> <span class="title class_">sockaddr_in</span> server_addr;</span><br><span class="line">    <span class="built_in">memset</span>(&amp;server_addr, <span class="number">0</span>, <span class="built_in">sizeof</span>(server_addr));</span><br><span class="line">    server_addr.sin_family = AF_INET;</span><br><span class="line">    server_addr.sin_port = <span class="built_in">htons</span>(PORT);</span><br><span class="line">    <span class="keyword">if</span> (<span class="built_in">inet_pton</span>(AF_INET, server_ip, &amp;server_addr.sin_addr) &lt;= <span class="number">0</span>) &#123;</span><br><span class="line">        <span class="built_in">perror</span>(<span class="string">&quot;inet_pton&quot;</span>);</span><br><span class="line">        <span class="built_in">close</span>(sockfd);</span><br><span class="line">        <span class="built_in">exit</span>(EXIT_FAILURE);</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 3. 连接服务器</span></span><br><span class="line">    <span class="keyword">if</span> (<span class="built_in">connect</span>(sockfd, (<span class="keyword">struct</span> sockaddr*)&amp;server_addr, <span class="built_in">sizeof</span>(server_addr)) &lt; <span class="number">0</span>) &#123;</span><br><span class="line">        <span class="built_in">perror</span>(<span class="string">&quot;connect&quot;</span>);</span><br><span class="line">        <span class="built_in">close</span>(sockfd);</span><br><span class="line">        <span class="built_in">exit</span>(EXIT_FAILURE);</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="built_in">printf</span>(<span class="string">&quot;Connected to echo server %s:%d\n&quot;</span>, server_ip, PORT);</span><br><span class="line">    <span class="built_in">printf</span>(<span class="string">&quot;Enter text (type &#x27;quit&#x27; to exit):\n&quot;</span>);</span><br><span class="line"></span><br><span class="line">    <span class="type">char</span> send_buf[BUF_SIZE];</span><br><span class="line">    <span class="type">char</span> recv_buf[BUF_SIZE];</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 4. 循环读取用户输入</span></span><br><span class="line">    <span class="keyword">while</span> (<span class="built_in">fgets</span>(send_buf, <span class="built_in">sizeof</span>(send_buf), stdin) != <span class="literal">NULL</span>) &#123;</span><br><span class="line">        <span class="comment">// 如果用户输入 &quot;quit\n&quot;，退出循环</span></span><br><span class="line">        <span class="keyword">if</span> (<span class="built_in">strcmp</span>(send_buf, <span class="string">&quot;quit\n&quot;</span>) == <span class="number">0</span> || <span class="built_in">strcmp</span>(send_buf, <span class="string">&quot;quit\r\n&quot;</span>) == <span class="number">0</span>) &#123;</span><br><span class="line">            <span class="built_in">printf</span>(<span class="string">&quot;Exiting...\n&quot;</span>);</span><br><span class="line">            <span class="keyword">break</span>;</span><br><span class="line">        &#125;</span><br><span class="line"></span><br><span class="line">        <span class="type">size_t</span> len = <span class="built_in">strlen</span>(send_buf);</span><br><span class="line">        <span class="comment">// 发送数据</span></span><br><span class="line">        <span class="keyword">if</span> (<span class="built_in">writen</span>(sockfd, send_buf, len) != (<span class="type">ssize_t</span>)len) &#123;</span><br><span class="line">            <span class="built_in">perror</span>(<span class="string">&quot;writen&quot;</span>);</span><br><span class="line">            <span class="keyword">break</span>;</span><br><span class="line">        &#125;</span><br><span class="line"></span><br><span class="line">        <span class="comment">// 接收服务器回显（接收与发送相同字节数）</span></span><br><span class="line">        <span class="type">ssize_t</span> n = <span class="built_in">readn</span>(sockfd, recv_buf, len);</span><br><span class="line">        <span class="keyword">if</span> (n &lt; <span class="number">0</span>) &#123;</span><br><span class="line">            <span class="built_in">perror</span>(<span class="string">&quot;readn&quot;</span>);</span><br><span class="line">            <span class="keyword">break</span>;</span><br><span class="line">        &#125; <span class="keyword">else</span> <span class="keyword">if</span> (n == <span class="number">0</span>) &#123;</span><br><span class="line">            <span class="built_in">printf</span>(<span class="string">&quot;Server closed connection\n&quot;</span>);</span><br><span class="line">            <span class="keyword">break</span>;</span><br><span class="line">        &#125;</span><br><span class="line"></span><br><span class="line">        <span class="comment">// 打印接收到的数据（确保以 null 结尾）</span></span><br><span class="line">        recv_buf[n] = <span class="string">&#x27;\0&#x27;</span>;</span><br><span class="line">        <span class="built_in">printf</span>(<span class="string">&quot;Echo: %s&quot;</span>, recv_buf);</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 5. 关闭 socket</span></span><br><span class="line">    <span class="built_in">close</span>(sockfd);</span><br><span class="line">    <span class="keyword">return</span> <span class="number">0</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<ul>
+<li>基于TCP服务端/客户端的函数调用关系</li>
+</ul>
+<p><img src="/images/TCP-server-client-call-relation.png" alt="TCP-server-client-call-relation" /></p>
+<h3 id="3-tcp-内部原理"><a class="markdownIt-Anchor" href="#3-tcp-内部原理"></a> 3. TCP 内部原理</h3>
+<ul>
+<li>三次握手<br />
+一个小故事：TCP 三次握手好比在一个夜高风黑的夜晚，你一个人在小区里散步，不远处看见小区里的一位漂亮妹子迎面而来，但是因为路灯有点暗等原因不能100%确认，所以要通过招手的方式来确定对方是否认识自己。<br />
+你首先向妹子招手(syn)，妹子看到你向自己招手后，向你点了点头挤出了一个微笑(ack)。你看到妹子微笑后确认了妹子成功辨认出了自己(进入established状态)。<br />
+但是妹子有点不好意思，向四周看了一看，有没有可能你是在看别人呢，她也需要确认一下。妹子也向你招了招手(syn)，你看到妹子向自己招手后知道对方是在寻求自己的确认，于是也点了点头挤出了微笑(ack)，妹子看到对方的微笑后确认了你就是在向自己打招呼(进入established状态)。<br />
+<img src="/images/TCP-handshake.png" alt="TCP-handshake" /></li>
+<li>四次挥手<br />
+<img src="/images/TCP-handshake-close.png" alt="TCP-handshake-close" /></li>
+</ul>
+<h3 id="4-udp-内部原理"><a class="markdownIt-Anchor" href="#4-udp-内部原理"></a> 4. UDP 内部原理</h3>
+<ul>
+<li>基本操作流程（以 UDP服务端 为例）：  <figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">socket</span>() → <span class="built_in">bind</span>() → <span class="built_in">recvfrom</span>() → <span class="built_in">sendto</span>() → <span class="built_in">close</span>()</span><br></pre></td></tr></table></figure>
+</li>
+<li>服务端代码：</li>
+</ul>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;iostream&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;cstring&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;unistd.h&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;sys/socket.h&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;netinet/in.h&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;arpa/inet.h&gt;</span></span></span><br><span class="line"></span><br><span class="line"><span class="keyword">constexpr</span> <span class="type">int</span> PORT = <span class="number">8080</span>;</span><br><span class="line"><span class="keyword">constexpr</span> <span class="type">int</span> BUFFER_SIZE = <span class="number">1024</span>;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">()</span> </span>&#123;</span><br><span class="line">    <span class="comment">// 1. 创建 UDP socket</span></span><br><span class="line">    <span class="type">int</span> sockfd = <span class="built_in">socket</span>(AF_INET, SOCK_DGRAM, <span class="number">0</span>);</span><br><span class="line">    <span class="keyword">if</span> (sockfd &lt; <span class="number">0</span>) &#123;</span><br><span class="line">        std::cerr &lt;&lt; <span class="string">&quot;socket creation failed&quot;</span> &lt;&lt; std::endl;</span><br><span class="line">        <span class="keyword">return</span> <span class="number">1</span>;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 2. 绑定地址和端口</span></span><br><span class="line">    sockaddr_in server_addr&#123;&#125;;</span><br><span class="line">    server_addr.sin_family = AF_INET;</span><br><span class="line">    server_addr.sin_addr.s_addr = INADDR_ANY;</span><br><span class="line">    server_addr.sin_port = <span class="built_in">htons</span>(PORT);</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (<span class="built_in">bind</span>(sockfd, (sockaddr*)&amp;server_addr, <span class="built_in">sizeof</span>(server_addr)) &lt; <span class="number">0</span>) &#123;</span><br><span class="line">        std::cerr &lt;&lt; <span class="string">&quot;bind failed&quot;</span> &lt;&lt; std::endl;</span><br><span class="line">        <span class="built_in">close</span>(sockfd);</span><br><span class="line">        <span class="keyword">return</span> <span class="number">1</span>;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    std::cout &lt;&lt; <span class="string">&quot;UDP Echo Server running on port &quot;</span> &lt;&lt; PORT &lt;&lt; std::endl;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 3. 循环接收并回显数据</span></span><br><span class="line">    <span class="type">char</span> buffer[BUFFER_SIZE];</span><br><span class="line">    sockaddr_in client_addr&#123;&#125;;</span><br><span class="line">    <span class="type">socklen_t</span> client_len = <span class="built_in">sizeof</span>(client_addr);</span><br><span class="line"></span><br><span class="line">    <span class="keyword">while</span> (<span class="literal">true</span>) &#123;</span><br><span class="line">        <span class="type">ssize_t</span> recv_len = <span class="built_in">recvfrom</span>(sockfd, buffer, BUFFER_SIZE - <span class="number">1</span>, <span class="number">0</span>,</span><br><span class="line">                                    (sockaddr*)&amp;client_addr, &amp;client_len);</span><br><span class="line">        <span class="keyword">if</span> (recv_len &lt; <span class="number">0</span>) &#123;</span><br><span class="line">            std::cerr &lt;&lt; <span class="string">&quot;recvfrom error&quot;</span> &lt;&lt; std::endl;</span><br><span class="line">            <span class="keyword">continue</span>;</span><br><span class="line">        &#125;</span><br><span class="line"></span><br><span class="line">        buffer[recv_len] = <span class="string">&#x27;\0&#x27;</span>;  <span class="comment">// 确保字符串结束</span></span><br><span class="line">        std::cout &lt;&lt; <span class="string">&quot;Received from &quot;</span> &lt;&lt; <span class="built_in">inet_ntoa</span>(client_addr.sin_addr)</span><br><span class="line">                  &lt;&lt; <span class="string">&quot;:&quot;</span> &lt;&lt; <span class="built_in">ntohs</span>(client_addr.sin_port)</span><br><span class="line">                  &lt;&lt; <span class="string">&quot; -&gt; &quot;</span> &lt;&lt; buffer &lt;&lt; std::endl;</span><br><span class="line"></span><br><span class="line">        <span class="comment">// 将数据原样发回客户端</span></span><br><span class="line">        <span class="type">ssize_t</span> sent_len = <span class="built_in">sendto</span>(sockfd, buffer, recv_len, <span class="number">0</span>,</span><br><span class="line">                                  (sockaddr*)&amp;client_addr, client_len);</span><br><span class="line">        <span class="keyword">if</span> (sent_len &lt; <span class="number">0</span>) &#123;</span><br><span class="line">            std::cerr &lt;&lt; <span class="string">&quot;sendto error&quot;</span> &lt;&lt; std::endl;</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="built_in">close</span>(sockfd);</span><br><span class="line">    <span class="keyword">return</span> <span class="number">0</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<ul>
+<li>基本操作流程（以 UDP客户端 为例）：  <figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">socket</span>() → <span class="built_in">sendto</span>() → <span class="built_in">recvfrom</span>() → <span class="built_in">close</span>()</span><br></pre></td></tr></table></figure>
+</li>
+<li>客服端代码：</li>
+</ul>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;iostream&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;cstring&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;unistd.h&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;sys/socket.h&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;netinet/in.h&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;arpa/inet.h&gt;</span></span></span><br><span class="line"></span><br><span class="line"><span class="keyword">constexpr</span> <span class="type">int</span> PORT = <span class="number">8080</span>;</span><br><span class="line"><span class="keyword">constexpr</span> <span class="type">int</span> BUFFER_SIZE = <span class="number">1024</span>;</span><br><span class="line"><span class="keyword">constexpr</span> <span class="type">const</span> <span class="type">char</span>* SERVER_IP = <span class="string">&quot;127.0.0.1&quot;</span>;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">()</span> </span>&#123;</span><br><span class="line">    <span class="comment">// 1. 创建 UDP socket</span></span><br><span class="line">    <span class="type">int</span> sockfd = <span class="built_in">socket</span>(AF_INET, SOCK_DGRAM, <span class="number">0</span>);</span><br><span class="line">    <span class="keyword">if</span> (sockfd &lt; <span class="number">0</span>) &#123;</span><br><span class="line">        std::cerr &lt;&lt; <span class="string">&quot;socket creation failed&quot;</span> &lt;&lt; std::endl;</span><br><span class="line">        <span class="keyword">return</span> <span class="number">1</span>;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 2. 设置服务器地址</span></span><br><span class="line">    sockaddr_in server_addr&#123;&#125;;</span><br><span class="line">    server_addr.sin_family = AF_INET;</span><br><span class="line">    server_addr.sin_port = <span class="built_in">htons</span>(PORT);</span><br><span class="line">    <span class="keyword">if</span> (<span class="built_in">inet_pton</span>(AF_INET, SERVER_IP, &amp;server_addr.sin_addr) &lt;= <span class="number">0</span>) &#123;</span><br><span class="line">        std::cerr &lt;&lt; <span class="string">&quot;Invalid address&quot;</span> &lt;&lt; std::endl;</span><br><span class="line">        <span class="built_in">close</span>(sockfd);</span><br><span class="line">        <span class="keyword">return</span> <span class="number">1</span>;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 3. 发送消息给服务器</span></span><br><span class="line">    <span class="type">const</span> <span class="type">char</span>* message = <span class="string">&quot;Hello, UDP Echo Server!&quot;</span>;</span><br><span class="line">    <span class="type">socklen_t</span> server_len = <span class="built_in">sizeof</span>(server_addr);</span><br><span class="line"></span><br><span class="line">    <span class="type">ssize_t</span> sent_len = <span class="built_in">sendto</span>(sockfd, message, <span class="built_in">strlen</span>(message), <span class="number">0</span>,</span><br><span class="line">                              (sockaddr*)&amp;server_addr, server_len);</span><br><span class="line">    <span class="keyword">if</span> (sent_len &lt; <span class="number">0</span>) &#123;</span><br><span class="line">        std::cerr &lt;&lt; <span class="string">&quot;sendto failed&quot;</span> &lt;&lt; std::endl;</span><br><span class="line">        <span class="built_in">close</span>(sockfd);</span><br><span class="line">        <span class="keyword">return</span> <span class="number">1</span>;</span><br><span class="line">    &#125;</span><br><span class="line">    std::cout &lt;&lt; <span class="string">&quot;Sent: &quot;</span> &lt;&lt; message &lt;&lt; std::endl;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 4. 接收服务器回显</span></span><br><span class="line">    <span class="type">char</span> buffer[BUFFER_SIZE];</span><br><span class="line">    <span class="type">ssize_t</span> recv_len = <span class="built_in">recvfrom</span>(sockfd, buffer, BUFFER_SIZE - <span class="number">1</span>, <span class="number">0</span>,</span><br><span class="line">                                (sockaddr*)&amp;server_addr, &amp;server_len);</span><br><span class="line">    <span class="keyword">if</span> (recv_len &lt; <span class="number">0</span>) &#123;</span><br><span class="line">        std::cerr &lt;&lt; <span class="string">&quot;recvfrom failed&quot;</span> &lt;&lt; std::endl;</span><br><span class="line">        <span class="built_in">close</span>(sockfd);</span><br><span class="line">        <span class="keyword">return</span> <span class="number">1</span>;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    buffer[recv_len] = <span class="string">&#x27;\0&#x27;</span>;</span><br><span class="line">    std::cout &lt;&lt; <span class="string">&quot;Received: &quot;</span> &lt;&lt; buffer &lt;&lt; std::endl;</span><br><span class="line"></span><br><span class="line">    <span class="built_in">close</span>(sockfd);</span><br><span class="line">    <span class="keyword">return</span> <span class="number">0</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<hr />
+<h2 id="二-网络通信中的阻塞和非阻塞io的区别"><a class="markdownIt-Anchor" href="#二-网络通信中的阻塞和非阻塞io的区别"></a> 二 网络通信中的阻塞和非阻塞IO的区别</h2>
+<p><strong>阻塞 I/O（Blocking I/O）</strong> 和 <strong>非阻塞 I/O（Non-blocking I/O）</strong> 的核心区别在于：<strong>当发起 I/O 请求时，数据尚未准备好（内核缓冲区为空），操作系统是否将当前线程挂起（休眠）。</strong></p>
+<ul>
+<li><strong>阻塞 I/O</strong>：如果数据没到，线程<strong>放弃 CPU 进入休眠</strong>，直到数据到达内核缓冲区，线程被唤醒，将数据拷贝到用户空间，函数才返回。</li>
+<li><strong>非阻塞 I/O</strong>：如果数据没到，线程<strong>不会被挂起</strong>，函数<strong>立即返回</strong>一个错误码（如 <code>EAGAIN</code> 或 <code>EWOULDBLOCK</code>），线程可以继续做其他事，后续轮询检查数据是否到达。</li>
+</ul>
+<hr />
+<h3 id="1-系统调用层面的时间线对比"><a class="markdownIt-Anchor" href="#1-系统调用层面的时间线对比"></a> 1. 系统调用层面的“时间线”对比</h3>
+<p>假设执行 <code>recv(fd, buffer, size, 0)</code> 读取 Socket 数据：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">阶段</th>
+<th style="text-align:left">阻塞 I/O（如默认的 <code>socket</code>）</th>
+<th style="text-align:left">非阻塞 I/O（设置 <code>O_NONBLOCK</code>）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>① 调用 recv</strong></td>
+<td style="text-align:left">线程陷入内核态，检查接收缓冲区</td>
+<td style="text-align:left">线程陷入内核态，检查接收缓冲区</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>② 缓冲区无数据</strong></td>
+<td style="text-align:left"><strong>线程挂起（休眠）</strong>，从运行队列移出，让出 CPU</td>
+<td style="text-align:left"><strong>立即返回 -1</strong>，<code>errno = EAGAIN</code>，线程继续运行</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>③ 数据到达内核</strong></td>
+<td style="text-align:left">网卡中断唤醒线程，放入运行队列</td>
+<td style="text-align:left">线程下次轮询（再次调用 recv）时发现数据就绪</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>④ 数据拷贝</strong></td>
+<td style="text-align:left">线程从内核缓冲区<strong>拷贝数据到用户缓冲区</strong>，此过程依然占用 CPU</td>
+<td style="text-align:left">线程负责<strong>拷贝数据到用户缓冲区</strong>（此过程依然会短暂阻塞，但极快）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>⑤ 返回</strong></td>
+<td style="text-align:left">返回读取的字节数</td>
+<td style="text-align:left">返回读取的字节数</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h3 id="2-阻塞-io-和非阻塞-io-的致命误区"><a class="markdownIt-Anchor" href="#2-阻塞-io-和非阻塞-io-的致命误区"></a> 2. 阻塞 I/O 和非阻塞 I/O 的“致命误区”</h3>
+<p>很多初学者以为“非阻塞 I/O 就是完全不会卡住”，这是错的。</p>
+<ul>
+<li><strong>非阻塞，指的是等待数据阶段（阶段②）不卡</strong>。它只保证你在数据没准备好时不被挂起。</li>
+<li><strong>数据拷贝阶段（阶段④）</strong>：无论是阻塞还是非阻塞，<strong>将数据从内核拷贝到用户空间的过程都是必须由线程执行的，且这一步是同步的、会占用 CPU 时间片</strong>。</li>
+</ul>
+<p><strong>真正的“完全不卡”需要异步 I/O（AIO）</strong>，如 Windows IOCP 或 Linux io_uring，它们由内核负责全程拷贝，拷贝完成后再通知应用。</p>
+<hr />
+<h3 id="3-编程模型与代码示例"><a class="markdownIt-Anchor" href="#3-编程模型与代码示例"></a> 3. 编程模型与代码示例</h3>
+<h4 id="阻塞-io传统多线程模型"><a class="markdownIt-Anchor" href="#阻塞-io传统多线程模型"></a> 阻塞 I/O（传统多线程模型）</h4>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 伪代码</span></span><br><span class="line"><span class="type">int</span> fd = <span class="built_in">socket</span>(...);</span><br><span class="line"><span class="built_in">connect</span>(fd, ...);</span><br><span class="line"><span class="type">char</span> buf[<span class="number">1024</span>];</span><br><span class="line"><span class="keyword">while</span> (<span class="literal">true</span>) &#123;</span><br><span class="line">    <span class="comment">// 如果没数据，这里会永久阻塞，线程被挂起</span></span><br><span class="line">    <span class="type">int</span> n = <span class="built_in">recv</span>(fd, buf, <span class="built_in">sizeof</span>(buf), <span class="number">0</span>); </span><br><span class="line">    <span class="keyword">if</span> (n &gt; <span class="number">0</span>) <span class="built_in">handle</span>(buf);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<ul>
+<li><strong>优点</strong>：代码逻辑直观，像读文件一样顺序执行。</li>
+<li><strong>缺点</strong>：每个连接必须独占一个线程。如果 1 万个连接，就要 1 万个线程，导致巨大的上下文切换开销和内存栈占用（每个线程默认 8MB），这就是著名的 <strong>C10K 问题</strong>。</li>
+</ul>
+<h4 id="非阻塞-io配合-epoll-reactor-模式"><a class="markdownIt-Anchor" href="#非阻塞-io配合-epoll-reactor-模式"></a> 非阻塞 I/O（配合 epoll / Reactor 模式）</h4>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 1. 设置 fd 为非阻塞</span></span><br><span class="line"><span class="type">int</span> flags = <span class="built_in">fcntl</span>(fd, F_GETFL, <span class="number">0</span>);</span><br><span class="line"><span class="built_in">fcntl</span>(fd, F_SETFL, flags | O_NONBLOCK);</span><br><span class="line"></span><br><span class="line"><span class="comment">// 2. 加入 epoll 监听 EPOLLIN 事件</span></span><br><span class="line"><span class="built_in">epoll_ctl</span>(epfd, EPOLL_CTL_ADD, fd, &amp;ev);</span><br><span class="line"></span><br><span class="line"><span class="comment">// 3. 事件循环</span></span><br><span class="line"><span class="keyword">while</span> (<span class="literal">true</span>) &#123;</span><br><span class="line">    <span class="type">int</span> n = <span class="built_in">epoll_wait</span>(epfd, events, MAX_EVENTS, <span class="number">-1</span>);</span><br><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; n; i++) &#123;</span><br><span class="line">        <span class="keyword">if</span> (events[i].events &amp; EPOLLIN) &#123;</span><br><span class="line">            <span class="comment">// 此时数据一定就绪（或有部分就绪），recv 会立即返回数据而不会阻塞</span></span><br><span class="line">            <span class="type">int</span> len = <span class="built_in">recv</span>(fd, buf, <span class="built_in">sizeof</span>(buf), <span class="number">0</span>);</span><br><span class="line">            <span class="keyword">if</span> (len &gt; <span class="number">0</span>) <span class="built_in">handle</span>(buf);</span><br><span class="line">            <span class="keyword">else</span> <span class="keyword">if</span> (len == <span class="number">-1</span> &amp;&amp; errno == EAGAIN) &#123;</span><br><span class="line">                <span class="comment">// 理论上 epoll 不会触发虚假唤醒，但为了安全依旧判断</span></span><br><span class="line">            &#125;</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<ul>
+<li><strong>优点</strong>：一个线程可以管理成千上万个 fd（<code>epoll</code> 监听），大大节省了线程资源。</li>
+<li><strong>缺点</strong>：需要维护复杂的状态机。例如，读取一个 HTTP 请求可能需要分多次 <code>recv</code>，你得手动拼接数据包。</li>
+</ul>
+<hr />
+<h3 id="4-阻塞非阻塞-与-同步异步-的关系四象限图"><a class="markdownIt-Anchor" href="#4-阻塞非阻塞-与-同步异步-的关系四象限图"></a> 4. 阻塞/非阻塞 与 同步/异步 的关系（四象限图）</h3>
+<p>这是网络编程中最容易混淆的维度：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:left"></th>
+<th style="text-align:left"><strong>阻塞 (Blocking)</strong></th>
+<th style="text-align:left"><strong>非阻塞 (Non-blocking)</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>同步 (Synchronous)</strong></td>
+<td style="text-align:left"><strong>传统阻塞 I/O</strong> <br>（线程休眠等待）</td>
+<td style="text-align:left"><strong>非阻塞 I/O + 轮询/epoll</strong> <br>（主动检查就绪，但拷贝是自己做的）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>异步 (Asynchronous)</strong></td>
+<td style="text-align:left">（理论上存在，实践中极少用）</td>
+<td style="text-align:left"><strong>真正的 AIO (IOCP/io_uring)</strong> <br>（内核代劳拷贝，完成后回调/唤醒协程）</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>阻塞/非阻塞</strong> = 调用者在<strong>等待数据就绪</strong>时是否被挂起。</li>
+<li><strong>同步/异步</strong> = <strong>数据从内核到用户的拷贝过程</strong>是由用户线程亲自做的（同步），还是由内核代理做的（异步）。</li>
+</ul>
+<p><strong>结论</strong>：<strong>阻塞 I/O 一定同步</strong>；<strong>非阻塞 I/O 可以是同步（轮询）也可以是异步（io_uring）</strong>。</p>
+<hr />
+<h3 id="5-实际工程选型建议"><a class="markdownIt-Anchor" href="#5-实际工程选型建议"></a> 5. 实际工程选型建议</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">场景</th>
+<th style="text-align:left">推荐模式</th>
+<th style="text-align:left">原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>连接数极少（&lt; 100）</strong>，内部工具脚本</td>
+<td style="text-align:left"><strong>阻塞 I/O + 多线程</strong></td>
+<td style="text-align:left">开发最快，心智负担最低。</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>高并发服务端（如网关、游戏服务器）</strong>，连接数 &gt; 1000</td>
+<td style="text-align:left"><strong>非阻塞 I/O + epoll/Reactor</strong></td>
+<td style="text-align:left">节省线程资源，配合 C++20 协程可写回同步风格（<code>co_await</code> 封装 epoll）。</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>极致性能（数据库、消息队列）</strong>，追求零拷贝</td>
+<td style="text-align:left"><strong>非阻塞 + io_uring/Proactor</strong></td>
+<td style="text-align:left">彻底解放 CPU，让内核负责搬运，应用只处理业务。</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>移动端/客户端 UI 编程</strong></td>
+<td style="text-align:left"><strong>非阻塞 I/O</strong></td>
+<td style="text-align:left">绝不允许主线程卡死导致界面失去响应。</td>
+</tr>
+</tbody>
+</table>
+<h3 id="6-针对你之前-quic-场景的关联"><a class="markdownIt-Anchor" href="#6-针对你之前-quic-场景的关联"></a> 6. 针对你之前 QUIC 场景的关联</h3>
+<p>你之前问的 QUIC + C++20 协程，在底层如果使用 <strong>epoll</strong>，那就是<strong>非阻塞同步 I/O</strong>（Reactor）；如果使用 <strong>io_uring</strong>，那就是<strong>非阻塞异步 I/O</strong>（Proactor）。</p>
+<ul>
+<li>无论是哪种，<strong>你都不会使用阻塞 I/O</strong>，因为 QUIC 面向高并发，阻塞一个线程就损失大量性能。</li>
+<li>而在 C++20 协程加持下，你写的代码是 <code>co_await socket.async_read()</code>，看起来像阻塞，实质底层是 <code>epoll_wait</code> 挂起协程（释放线程），数据就绪后再恢复。<strong>这是一种“用户态阻塞，内核态非阻塞”的优雅封装。</strong></li>
+</ul>
+<p>在高并发场景下处理 Socket 连接，核心原则是：<strong>绝不能用一个线程（或进程）去服务一个连接</strong>，必须采用<strong>事件驱动 + 非阻塞 I/O</strong> 的架构。</p>
+<h2 id="以下是现代-cc-服务端处理并发连接的标准实践从架构选型-线程模型到落地细节逐一拆解"><a class="markdownIt-Anchor" href="#以下是现代-cc-服务端处理并发连接的标准实践从架构选型-线程模型到落地细节逐一拆解"></a> 以下是现代 C/C++ 服务端处理并发连接的标准实践，从架构选型、线程模型到落地细节，逐一拆解。</h2>
+<h2 id="三-同步io和异步io的区别"><a class="markdownIt-Anchor" href="#三-同步io和异步io的区别"></a> 三 同步IO和异步IO的区别？</h2>
+<p>同步 I/O 和异步 I/O 的核心区别在于：<strong>数据从内核缓冲区拷贝到用户缓冲区的操作，是由谁（调用者线程还是操作系统）来完成，以及调用者是否必须等待这个拷贝过程结束。</strong></p>
+<ul>
+<li><strong>同步 I/O（Synchronous I/O）</strong>：发起 I/O 请求后，<strong>调用者线程亲自负责数据拷贝</strong>，并且<strong>必须等待整个 I/O 操作（从内核到用户空间的拷贝）彻底完成后，函数才返回</strong>。</li>
+<li><strong>异步 I/O（Asynchronous I/O）</strong>：发起 I/O 请求后，调用者<strong>立即返回</strong>，不阻塞。<strong>操作系统内核独立完成全部 I/O 操作（包括将数据拷贝到调用者指定的缓冲区）</strong>，操作完成后通过回调、信号或 <code>future</code> 通知调用者。</li>
+</ul>
+<hr />
+<h3 id="1-io-操作的两个阶段关键拆解"><a class="markdownIt-Anchor" href="#1-io-操作的两个阶段关键拆解"></a> 1. I/O 操作的两个阶段（关键拆解）</h3>
+<p>理解网络/磁盘 I/O，必须把一次完整的读操作拆解为两个阶段：</p>
+<ul>
+<li><strong>阶段 1：等待数据准备</strong>。对于网络 Socket，即等待数据包从网卡到达内核缓冲区（<code>recv</code> 等待 <code>EPOLLIN</code>）；对于磁盘，即等待数据从磁盘加载到内核页缓存。</li>
+<li><strong>阶段 2：将数据从内核空间拷贝到用户空间</strong>。即将数据从内核缓冲区搬到应用程序的 <code>char buf[]</code> 中。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">类型</th>
+<th style="text-align:left">阶段 1（等待数据就绪）</th>
+<th style="text-align:left">阶段 2（拷贝数据到用户态）</th>
+<th style="text-align:left">调用者状态</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>同步阻塞 I/O</strong></td>
+<td style="text-align:left">阻塞等待</td>
+<td style="text-align:left">调用者线程亲自拷贝，且在此过程中阻塞</td>
+<td style="text-align:left">全程阻塞</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>同步非阻塞 I/O（轮询）</strong></td>
+<td style="text-align:left">轮询（不阻塞，但反复检查）</td>
+<td style="text-align:left">调用者线程亲自拷贝（调用 <code>recv</code>），拷贝时短暂阻塞</td>
+<td style="text-align:left">阶段1不阻塞，阶段2阻塞</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>同步 I/O 多路复用（epoll）</strong></td>
+<td style="text-align:left">Reactor 通知就绪，调用 <code>recv</code></td>
+<td style="text-align:left">调用者线程亲自拷贝</td>
+<td style="text-align:left"><code>epoll_wait</code> 阻塞，拷贝时阻塞</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>异步 I/O（AIO / io_uring）</strong></td>
+<td style="text-align:left">操作系统后台等待</td>
+<td style="text-align:left"><strong>操作系统内核负责拷贝</strong>，完成后再通知应用</td>
+<td style="text-align:left"><strong>全程不阻塞</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>一句话总结</strong>：<strong>只要“将数据从内核拷贝到用户缓冲区”这一步必须由应用程序线程亲自调用 <code>read</code>/<code>recv</code> 来完成，那么该 I/O 就是“同步”的。</strong></p>
+<hr />
+<h3 id="2-阻塞非阻塞-vs-同步异步四象限终极澄清"><a class="markdownIt-Anchor" href="#2-阻塞非阻塞-vs-同步异步四象限终极澄清"></a> 2. 阻塞/非阻塞 vs 同步/异步（四象限终极澄清）</h3>
+<p>绝大多数开发者的混淆源于将“阻塞/非阻塞”与“同步/异步”混为一谈。</p>
+<ul>
+<li><strong>阻塞/非阻塞</strong>：描述的是 <strong>“当前线程是否因为等待数据就绪而被挂起”</strong>（阶段1是否阻塞）。</li>
+<li><strong>同步/异步</strong>：描述的是 <strong>“数据拷贝工作是由谁完成，以及调用者是否等待拷贝完毕”</strong>（阶段2的责任方）。</li>
+</ul>
+<p>由此产生经典的组合对应关系：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:left"></th>
+<th style="text-align:left"><strong>阻塞等待数据</strong></th>
+<th style="text-align:left"><strong>非阻塞轮询数据</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>线程亲自拷贝数据（同步）</strong></td>
+<td style="text-align:left"><strong>阻塞 I/O</strong>（阶段1+2都阻塞）</td>
+<td style="text-align:left"><strong>非阻塞 I/O + epoll</strong>（阶段1轮询，阶段2阻塞拷贝）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>OS 代理拷贝数据（异步）</strong></td>
+<td style="text-align:left">（极少见，基本无意义）</td>
+<td style="text-align:left"><strong>真正的异步 I/O</strong>（如 Windows IOCP / Linux io_uring）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>重要结论</strong>：</p>
+<ul>
+<li><strong>同步 I/O ≠ 阻塞 I/O</strong>：非阻塞 I/O 配上 <code>epoll</code>/<code>select</code>，虽然阶段1不阻塞，但因为阶段2是线程调用 <code>recv</code> 拷贝数据，所以它<strong>依然属于同步 I/O</strong>。这就是为什么 <code>epoll</code> 被称为<strong>同步 I/O 多路复用</strong>。</li>
+<li><strong>异步 I/O = 真正不阻塞</strong>：只要用户线程发起了请求，接下来直到数据出现在用户缓冲区之前，线程<strong>完全不需要参与任何系统调用</strong>，这是唯一的异步形态。</li>
+</ul>
+<hr />
+<h3 id="3-实战对比同步-ioepoll-vs-异步-ioio_uring"><a class="markdownIt-Anchor" href="#3-实战对比同步-ioepoll-vs-异步-ioio_uring"></a> 3. 实战对比：同步 I/O（epoll） vs 异步 I/O（io_uring）</h3>
+<p>结合你之前关心的 QUIC + C++20 协程，这两种模型的实际代码如下：</p>
+<h4 id="同步-ioepoll-非阻塞-socket"><a class="markdownIt-Anchor" href="#同步-ioepoll-非阻塞-socket"></a> 同步 I/O（epoll + 非阻塞 Socket）</h4>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 1. 设置非阻塞，注册 epoll</span></span><br><span class="line"><span class="comment">// 2. 事件循环中检测到 EPOLLIN</span></span><br><span class="line"><span class="type">int</span> n = <span class="built_in">recv</span>(fd, buffer, size, <span class="number">0</span>); <span class="comment">// &lt;-- 这一刻，线程亲自将数据从内核拷贝到 buffer</span></span><br><span class="line"><span class="comment">// 此调用会短暂占用 CPU，且数据量越大，拷贝耗时越久。</span></span><br></pre></td></tr></table></figure>
+<h4 id="异步-ioio_uring"><a class="markdownIt-Anchor" href="#异步-ioio_uring"></a> 异步 I/O（io_uring）</h4>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 1. 提交异步读请求：io_uring_prep_recv(sqe, fd, buffer, size, 0);</span></span><br><span class="line"><span class="comment">// 2. 提交后线程立即返回，去做其他事</span></span><br><span class="line"><span class="comment">// 3. 操作系统内核在后台等待数据、接收数据，并将数据直接存入 buffer</span></span><br><span class="line"><span class="comment">// 4. 内核完成所有工作后，放入完成队列（CQE），通知用户</span></span><br><span class="line"><span class="comment">// 用户线程此时无需调用 recv，直接处理 buffer 中的数据即可。</span></span><br></pre></td></tr></table></figure>
+<hr />
+<h3 id="4-现实中的适用场景"><a class="markdownIt-Anchor" href="#4-现实中的适用场景"></a> 4. 现实中的适用场景</h3>
+<h4 id="优先选择同步-ioepollreactor"><a class="markdownIt-Anchor" href="#优先选择同步-ioepollreactor"></a> 优先选择同步 I/O（epoll/Reactor）</h4>
+<ul>
+<li><strong>短连接、小包高频</strong>（如 HTTP API、RPC 调用）。</li>
+<li><strong>业务逻辑中有复杂计算</strong>，阻塞拷贝开销远小于业务处理。</li>
+<li><strong>需要更简单的错误处理</strong>（同步调用栈清晰，<code>errno</code> 直接可查）。</li>
+<li><strong>代表组件</strong>：Nginx、Redis、Netty（底层基于 epoll）。</li>
+</ul>
+<h4 id="优先选择异步-ioio_uringiocp"><a class="markdownIt-Anchor" href="#优先选择异步-ioio_uringiocp"></a> 优先选择异步 I/O（io_uring/IOCP）</h4>
+<ul>
+<li><strong>大文件传输、视频流、数据库磁盘读写</strong>（拷贝数据量极大，若用同步 I/O 会长时间占用 CPU 进行内存搬运，拖垮事件循环）。</li>
+<li><strong>追求零拷贝与极致吞吐量</strong>，希望 CPU 专注业务逻辑而非搬运数据。</li>
+<li><strong>IO 密集型场景</strong>，CPU 等待时间占比超过 70%。</li>
+<li><strong>代表组件</strong>：ScyllaDB（高性能 NoSQL）、现代存储引擎。</li>
+</ul>
+<hr />
+<h3 id="5-针对你-c20-协程开发的关键启示"><a class="markdownIt-Anchor" href="#5-针对你-c20-协程开发的关键启示"></a> 5. 针对你 C++20 协程开发的关键启示</h3>
+<p>你之前的构想“C++20 协程 + QUIC 避免回调”，在两种模式下的实现感受是相同的（都是 <code>co_await async_read</code>），但<strong>底层的性能特征完全不同</strong>：</p>
+<ul>
+<li>如果在 <strong>epoll（同步 I/O）</strong> 上跑协程：<code>co_await</code> 挂起协程等待可读，恢复协程后调用 <code>recv</code> 拷贝数据。<strong>拷贝动作依然占用当前线程</strong>，如果 QUIC 数据包极大，会拖慢其他协程的调度。</li>
+<li>如果在 <strong>io_uring（异步 I/O）</strong> 上跑协程：<code>co_await</code> 提交读请求给内核，内核完成后恢复协程。<strong>拷贝动作由内核异步完成，完全不占用业务线程</strong>。</li>
+</ul>
+<p><strong>最终选型建议</strong>：追求极致的低延迟和稳定的吞吐，<strong>io_uring（Proactor/异步）</strong> 是未来方向；追求成熟稳定、社区生态完善，<strong>epoll（Reactor/同步）</strong> 依然是线上生产的主力，配合 C++20 协程已经足够优雅。</p>
+<hr />
+<h2 id="四-socket通信中如何处理并发连接"><a class="markdownIt-Anchor" href="#四-socket通信中如何处理并发连接"></a> 四 Socket通信中如何处理并发连接？</h2>
+<p>在高并发场景下处理 Socket 连接，核心原则是：<strong>绝不能用一个线程（或进程）去服务一个连接</strong>，必须采用<strong>事件驱动 + 非阻塞 I/O</strong> 的架构。</p>
+<p>以下是现代 C/C++ 服务端处理并发连接的标准实践，从架构选型、线程模型到落地细节，逐一拆解。</p>
+<h3 id="1-架构演进从-c10k-到-c1000m"><a class="markdownIt-Anchor" href="#1-架构演进从-c10k-到-c1000m"></a> 1. 架构演进：从 C10K 到 C1000M</h3>
+<p>处理并发连接，本质上是在**资源（线程/内存）<strong>与</strong>性能（吞吐/延迟）**之间做权衡。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">模型</th>
+<th style="text-align:left">实现方式</th>
+<th style="text-align:left">并发上限</th>
+<th style="text-align:left">适用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>多进程/多线程</strong>（阻塞 I/O）</td>
+<td style="text-align:left"><code>accept</code> 后 <code>fork</code>/<code>pthread_create</code></td>
+<td style="text-align:left">~几百（受线程栈 8MB 限制）</td>
+<td style="text-align:left">内部管理工具，并发极低</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>进程池/线程池</strong>（阻塞 I/O）</td>
+<td style="text-align:left">预先创建固定线程，<code>accept</code> 抢锁</td>
+<td style="text-align:left">~几千</td>
+<td style="text-align:left">传统 Java BIO，已被淘汰</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>I/O 多路复用</strong>（非阻塞 I/O + epoll）</td>
+<td style="text-align:left">单线程/少量线程管理上万 fd</td>
+<td style="text-align:left"><strong>10万 ~ 100万</strong></td>
+<td style="text-align:left"><strong>当前业界主流</strong>（Nginx/Redis/Netty）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>异步 I/O</strong>（io_uring / IOCP）</td>
+<td style="text-align:left">内核代理完成拷贝，应用只收完成通知</td>
+<td style="text-align:left"><strong>百万级 + 零拷贝</strong></td>
+<td style="text-align:left"><strong>未来方向</strong>（高性能数据库/消息队列）</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h3 id="2-工业级标准实现reactor-模式epoll-非阻塞-io"><a class="markdownIt-Anchor" href="#2-工业级标准实现reactor-模式epoll-非阻塞-io"></a> 2. 工业级标准实现：Reactor 模式（epoll + 非阻塞 I/O）</h3>
+<p>这是当前 C++ 后端最成熟、最普遍的方案，几乎所有知名的网络库（<code>libevent</code>、<code>muduo</code>、<code>Boost.Asio</code>）都基于此。</p>
+<h4 id="线程模型选型关键决策"><a class="markdownIt-Anchor" href="#线程模型选型关键决策"></a> 线程模型选型（关键决策）</h4>
+<ul>
+<li><strong>单 Reactor 单线程</strong>（如 Redis）：适合业务处理极快（纯内存操作），不存在耗时计算。若业务逻辑涉及磁盘 I/O 或 RPC，会阻塞整个事件循环。</li>
+<li><strong>主从 Reactor 多线程</strong>（如 Nginx、Netty 的 <code>EventLoopGroup</code>）：
+<ul>
+<li><strong>主 Reactor（1 个）</strong>：专门负责 <code>accept</code> 新连接，极轻量，只做新连接的准入。</li>
+<li><strong>从 Reactor（N 个，通常 = CPU 核数）</strong>：每个线程拥有独立的 <code>epoll</code> 实例，负责已连接 Socket 的读写事件分发和业务处理。</li>
+<li><strong>连接分发</strong>：主 Reactor <code>accept</code> 后，通过轮询（Round-Robin）或哈希将新 Socket 分配给某个从 Reactor 线程，保证该连接的生命周期始终由同一个线程管理（避免锁竞争）。</li>
+</ul>
+</li>
+</ul>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 伪代码：主从 Reactor 事件循环结构</span></span><br><span class="line"><span class="function"><span class="type">void</span> <span class="title">main_reactor</span><span class="params">()</span> </span>&#123;</span><br><span class="line">    <span class="keyword">while</span> (<span class="literal">true</span>) &#123;</span><br><span class="line">        <span class="built_in">epoll_wait</span>(listen_fd);</span><br><span class="line">        <span class="type">int</span> client_fd = <span class="built_in">accept</span>(listen_fd);</span><br><span class="line">        <span class="comment">// 将 client_fd 分发给某个子 Reactor 线程</span></span><br><span class="line">        sub_reactors[next_index]-&gt;<span class="built_in">add_fd</span>(client_fd);</span><br><span class="line">        next_index = (next_index + <span class="number">1</span>) % cpu_cores;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="type">void</span> <span class="title">sub_reactor</span><span class="params">()</span> </span>&#123;</span><br><span class="line">    <span class="keyword">while</span> (<span class="literal">true</span>) &#123;</span><br><span class="line">        <span class="built_in">epoll_wait</span>(epfd); <span class="comment">// 管理该线程独有的 client_fds</span></span><br><span class="line">        <span class="keyword">for</span> (active_fd : events) &#123;</span><br><span class="line">            <span class="keyword">if</span> (可读) &#123;</span><br><span class="line">                <span class="built_in">non_blocking_read</span>(); <span class="comment">// 读取数据</span></span><br><span class="line">                <span class="built_in">process_business</span>();  <span class="comment">// 处理业务</span></span><br><span class="line">                <span class="built_in">non_blocking_write</span>(); <span class="comment">// 发送响应</span></span><br><span class="line">            &#125;</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<hr />
+<h3 id="3-必须掌握的底层优化细节避坑指南"><a class="markdownIt-Anchor" href="#3-必须掌握的底层优化细节避坑指南"></a> 3. 必须掌握的底层优化细节（避坑指南）</h3>
+<ul>
+<li><strong>必须设置 Socket 为非阻塞（<code>O_NONBLOCK</code>）</strong>：<code>epoll</code> 的触发机制依赖于此。如果在 <code>EPOLLIN</code> 事件到达后，你用阻塞的 <code>recv</code> 去读取大包，依然会卡住线程。</li>
+<li><strong>边缘触发（ET, Edge-Triggered） vs 水平触发（LT, Level-Triggered）</strong>：
+<ul>
+<li>追求极致性能时选 <strong>ET</strong>（如 Nginx）。ET 只在状态变化（从空变非空）时通知一次，要求你<strong>必须循环读取直到返回 <code>EAGAIN</code></strong>，这能显著减少 <code>epoll_wait</code> 的系统调用次数。</li>
+<li>为了开发便捷选 <strong>LT</strong>（如 Redis）。LT 会重复通知直到数据处理完毕，逻辑简单，不容易漏读，但系统调用频率稍高。</li>
+</ul>
+</li>
+<li><strong>惊群效应（Thundering Herd）</strong>：
+<ul>
+<li>传统多进程 <code>accept</code> 会导致所有进程被唤醒抢同一个新连接。解决方式：
+<ol>
+<li>Linux 内核 3.9+ 使用 <strong><code>SO_REUSEPORT</code></strong> 选项，允许多个 Socket 绑定同一端口，内核自动负载均衡，彻底解决惊群。</li>
+<li>或主线程独占 <code>accept</code>，其他线程只处理读写（主从 Reactor 天然规避）。</li>
+</ol>
+</li>
+</ul>
+</li>
+<li><strong>处理“粘包”与“半包”</strong>：TCP 是流式协议，必须自行维护<strong>接收缓冲区（Buffer）</strong>。应用层需要定义协议（如固定头 + body 长度），解析出完整包后再交给业务逻辑，绝不能假设单次 <code>recv</code> 返回的就是一个完整消息。</li>
+</ul>
+<hr />
+<h3 id="4-如果业务逻辑耗时较长怎么办异步化"><a class="markdownIt-Anchor" href="#4-如果业务逻辑耗时较长怎么办异步化"></a> 4. 如果业务逻辑耗时较长怎么办？（异步化）</h3>
+<p>事件循环线程（Reactor）绝对不能阻塞在 CPU 密集型计算或磁盘 I/O 上。</p>
+<ul>
+<li><strong>方案一：将耗时任务提交给独立的线程池</strong>。Reactor 线程读完数据后，将任务打包放入队列，由后台工作线程（Worker Threads）计算，计算完成后再通过 <code>eventfd</code> 或 <code>pipe</code> 唤醒 Reactor 线程发送结果。</li>
+<li><strong>方案二：使用 Proactor / <code>io_uring</code></strong>。将磁盘读写等重 I/O 完全丢给内核，Reactor 只负责接收“完成事件”，处理纯业务逻辑。</li>
+</ul>
+<hr />
+<h3 id="5-现代-c-的终极解法协程-reactor"><a class="markdownIt-Anchor" href="#5-现代-c-的终极解法协程-reactor"></a> 5. 现代 C++ 的终极解法：协程 + Reactor</h3>
+<p>这也是你之前关心的方向。C++20 协程本质上是对 Reactor（epoll）的优雅封装。</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 传统状态机写法（晦涩）</span></span><br><span class="line"><span class="function"><span class="type">void</span> <span class="title">on_readable</span><span class="params">()</span> </span>&#123; state = READ; <span class="built_in">recv</span>(); <span class="keyword">if</span>(complete) state = PROCESS; &#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// C++20 协程写法（线性代码，隐藏了 epoll 的调度细节）</span></span><br><span class="line">Task&lt;&gt; <span class="built_in">handle_client</span>(Socket&amp; sock) &#123;</span><br><span class="line">    <span class="type">char</span> buf[<span class="number">1024</span>];</span><br><span class="line">    <span class="keyword">while</span> (<span class="literal">true</span>) &#123;</span><br><span class="line">        <span class="comment">// co_await 挂起当前协程，线程去处理其他 fd</span></span><br><span class="line">        <span class="comment">// 底层 epoll 监听到数据就绪后，恢复此协程</span></span><br><span class="line">        <span class="type">int</span> n = <span class="keyword">co_await</span> sock.<span class="built_in">async_read</span>(buf, <span class="built_in">sizeof</span>(buf)); </span><br><span class="line">        <span class="keyword">if</span> (n &lt;= <span class="number">0</span>) <span class="keyword">break</span>;</span><br><span class="line">        <span class="keyword">co_await</span> sock.<span class="built_in">async_write</span>(response);</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>这一层封装极大降低了开发者的心智负担，让你用同步编程的逻辑享受到非阻塞 I/O 的高并发红利。</p>
+<hr />
+<h3 id="总结高并发-socket-处理的三层架构清单"><a class="markdownIt-Anchor" href="#总结高并发-socket-处理的三层架构清单"></a> 总结：高并发 Socket 处理的三层架构清单</h3>
+<ol>
+<li><strong>监听层</strong>：<code>SO_REUSEPORT</code> + 主 Reactor（或内核自动均衡），避免 accept 竞争。</li>
+<li><strong>读写与解析层</strong>：多从 Reactor（线程数 = CPU 核数），非阻塞 I/O + ET 触发，每连接配独立 Buffer 解析协议。</li>
+<li><strong>业务处理层</strong>：若业务纯内存且极快，直接在 Reactor 线程处理；若耗时，通过无锁队列交给线程池，或利用 <code>io_uring</code> 异步完成。</li>
+</ol>
+<h2 id="五-io多路复用的实现机制"><a class="markdownIt-Anchor" href="#五-io多路复用的实现机制"></a> 五 IO多路复用的实现机制？</h2>
+<p><strong>I/O 多路复用（I/O Multiplexing）</strong> 的本质是：<strong>单个线程通过一次系统调用（如 <code>select</code>/<code>poll</code>/<code>epoll</code>），同时监听多个文件描述符（Socket/文件），内核返回哪些描述符已就绪（可读/可写/异常），从而避免为每个连接创建线程。</strong></p>
+<p>现代 Linux 下，<strong>epoll</strong> 是性能最优、最通用的实现。下面我将从 <strong>通用原理</strong> 和 <strong>具体实现机制</strong> 两个维度，层层剥开其内部工作原理。</p>
+<hr />
+<h3 id="1-三大实现机制对比select-poll-epoll"><a class="markdownIt-Anchor" href="#1-三大实现机制对比select-poll-epoll"></a> 1. 三大实现机制对比（select / poll / epoll）</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">机制</th>
+<th style="text-align:left">数据结构</th>
+<th style="text-align:left">最大监视数</th>
+<th style="text-align:left">内核态扫描方式</th>
+<th style="text-align:left">数据拷贝方式</th>
+<th style="text-align:left">触发模式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>select</strong></td>
+<td style="text-align:left">固定大小的位图（<code>fd_set</code>）</td>
+<td style="text-align:left"><strong>1024</strong>（硬编码限制）</td>
+<td style="text-align:left"><strong>轮询（O(n)）</strong> 扫描全部 fd</td>
+<td style="text-align:left">每次调用将整个 fd 集合在<strong>用户态与内核态之间全量拷贝</strong></td>
+<td style="text-align:left">仅水平触发（LT）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>poll</strong></td>
+<td style="text-align:left">动态链表（<code>pollfd</code> 数组）</td>
+<td style="text-align:left"><strong>无上限</strong>（受系统内存限制）</td>
+<td style="text-align:left"><strong>轮询（O(n)）</strong> 扫描全部 fd</td>
+<td style="text-align:left">每次调用将整个 fd 数组在<strong>用户态与内核态之间全量拷贝</strong></td>
+<td style="text-align:left">仅水平触发（LT）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>epoll</strong></td>
+<td style="text-align:left">内核红黑树 + 就绪链表（<code>epitem</code>）</td>
+<td style="text-align:left"><strong>无上限</strong>（受系统内存限制）</td>
+<td style="text-align:left"><strong>事件驱动（回调）</strong>，仅返回就绪 fd，<strong>O(1)</strong> 复杂度</td>
+<td style="text-align:left"><strong>零拷贝</strong>，使用 <code>epoll_wait</code> 通过共享内存（<code>mmap</code>）返回事件，无需全量拷贝</td>
+<td style="text-align:left">支持 <strong>LT（水平触发）</strong> 和 <strong>ET（边缘触发）</strong></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h3 id="2-深入底层epoll-的杀手锏实现机制"><a class="markdownIt-Anchor" href="#2-深入底层epoll-的杀手锏实现机制"></a> 2. 深入底层：epoll 的“杀手锏”实现机制</h3>
+<p>理解 epoll 为什么快，只需看它的三个核心 API 和内核数据结构。</p>
+<h4 id="21-三个核心-api"><a class="markdownIt-Anchor" href="#21-三个核心-api"></a> 2.1 三个核心 API</h4>
+<ul>
+<li><code>epoll_create()</code>：在内核中创建一颗<strong>红黑树（用于存储所有被监听的 fd）</strong> 和一个<strong>双向就绪链表（用于存储已就绪的 fd）</strong>，返回一个 epfd 句柄。</li>
+<li><code>epoll_ctl(epfd, ADD/MOD/DEL, fd, event)</code>：将目标 fd 添加到红黑树中（或修改/删除），并注册一个<strong>回调函数（callback）</strong> 与网卡中断关联。</li>
+<li><code>epoll_wait(epfd, events, maxevents, timeout)</code>：检查就绪链表是否为空。若为空且未超时，当前线程进入睡眠；若不为空，则将就绪事件通过共享内存复制到用户态的 <code>events</code> 数组并返回。</li>
+</ul>
+<h4 id="22-为什么-epoll-不需要全量拷贝关键零拷贝"><a class="markdownIt-Anchor" href="#22-为什么-epoll-不需要全量拷贝关键零拷贝"></a> 2.2 为什么 epoll 不需要全量拷贝？（关键零拷贝）</h4>
+<p><code>select</code>/<code>poll</code> 每次调用时，用户态需要把全部 fd 数组整体拷贝进内核，内核处理完再整体拷出来。这是 O(n) 的内存复制开销。</p>
+<p><strong>epoll 的做法</strong>：<code>epoll_wait</code> 只返回<strong>就绪事件列表</strong>（数量通常远小于全量 fd），且通过内核和用户共享同一块内存（<code>mmap</code> 映射），避免了内核态到用户态的数据拷贝开销。</p>
+<h4 id="23-事件就绪通知机制回调-vs-轮询"><a class="markdownIt-Anchor" href="#23-事件就绪通知机制回调-vs-轮询"></a> 2.3 事件就绪通知机制（回调 vs 轮询）</h4>
+<ul>
+<li><strong>select/poll</strong>：内核在系统调用期间，<strong>暴力遍历（O(n)）</strong> 所有被监视的 fd，挨个检查它们的 <code>sk_wait_data</code> 队列状态。</li>
+<li><strong>epoll</strong>：当网卡收到数据包触发软中断时，中断处理程序会调用该 Socket 的回调函数，将就绪的 <code>epitem</code> 节点<strong>直接挂接到内核的就绪链表</strong>中。<code>epoll_wait</code> 只用检查该链表是否为空即可，复杂度 O(1)。</li>
+</ul>
+<hr />
+<h3 id="3-水平触发lt与边缘触发et的本质区别"><a class="markdownIt-Anchor" href="#3-水平触发lt与边缘触发et的本质区别"></a> 3. 水平触发（LT）与边缘触发（ET）的本质区别</h3>
+<p>这是 epoll 独有的设置，也是面试必问点。</p>
+<ul>
+<li><strong>LT（Level Triggered，水平触发）</strong>：默认模式。只要 fd 缓冲区中还有数据未读完，<code>epoll_wait</code> 就<strong>会反复通知</strong>应用程序。这与 <code>select</code>/<code>poll</code> 行为一致，不容易漏读数据，编码简单安全。</li>
+<li><strong>ET（Edge Triggered，边缘触发）</strong>：高速模式。仅当 fd 的缓冲区从“空”变为“非空”（或“不满”变为“满”）的<strong>状态变化瞬间</strong>通知一次。<strong>要求应用程序必须循环读取，直到 <code>recv</code> 返回 <code>EAGAIN</code> 为止</strong>。否则剩余数据将永远沉睡，导致漏读。</li>
+</ul>
+<p><strong>ET 的优势</strong>：减少了 <code>epoll_wait</code> 系统调用的触发次数，极大降低了上下文切换成本。Nginx、Memcached 等高性能组件默认使用 ET 模式。</p>
+<hr />
+<h3 id="4-完整的-epoll-事件循环伪代码经典-reactor-模式"><a class="markdownIt-Anchor" href="#4-完整的-epoll-事件循环伪代码经典-reactor-模式"></a> 4. 完整的 epoll 事件循环伪代码（经典 Reactor 模式）</h3>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 1. 创建 epoll 实例</span></span><br><span class="line"><span class="type">int</span> epfd = <span class="built_in">epoll_create</span>(<span class="number">1</span>);</span><br><span class="line"></span><br><span class="line"><span class="comment">// 2. 将监听 Socket 加入红黑树</span></span><br><span class="line"><span class="keyword">struct</span> <span class="title class_">epoll_event</span> ev;</span><br><span class="line">ev.events = EPOLLIN; <span class="comment">// 可读事件（常用 LT）</span></span><br><span class="line">ev.data.fd = listen_fd;</span><br><span class="line"><span class="built_in">epoll_ctl</span>(epfd, EPOLL_CTL_ADD, listen_fd, &amp;ev);</span><br><span class="line"></span><br><span class="line"><span class="keyword">struct</span> <span class="title class_">epoll_event</span> ready_events[MAX_EVENTS];</span><br><span class="line"></span><br><span class="line"><span class="keyword">while</span> (<span class="literal">true</span>) &#123;</span><br><span class="line">    <span class="comment">// 3. 阻塞等待就绪事件（仅返回就绪的 fd，无需遍历全量）</span></span><br><span class="line">    <span class="type">int</span> n = <span class="built_in">epoll_wait</span>(epfd, ready_events, MAX_EVENTS, <span class="number">-1</span>);</span><br><span class="line">    </span><br><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; n; i++) &#123;</span><br><span class="line">        <span class="type">int</span> fd = ready_events[i].data.fd;</span><br><span class="line">        </span><br><span class="line">        <span class="keyword">if</span> (fd == listen_fd) &#123;</span><br><span class="line">            <span class="comment">// 4. 接收新连接（非阻塞）</span></span><br><span class="line">            <span class="type">int</span> client_fd = <span class="built_in">accept</span>(listen_fd, ...);</span><br><span class="line">            <span class="built_in">set_nonblocking</span>(client_fd);</span><br><span class="line">            </span><br><span class="line">            <span class="comment">// 5. 将 client_fd 加入 epoll 监听</span></span><br><span class="line">            ev.events = EPOLLIN | EPOLLET; <span class="comment">// ET 模式需要非阻塞读</span></span><br><span class="line">            ev.data.fd = client_fd;</span><br><span class="line">            <span class="built_in">epoll_ctl</span>(epfd, EPOLL_CTL_ADD, client_fd, &amp;ev);</span><br><span class="line">        &#125; <span class="keyword">else</span> &#123;</span><br><span class="line">            <span class="comment">// 6. 处理客户端数据</span></span><br><span class="line">            <span class="keyword">if</span> (ready_events[i].events &amp; EPOLLIN) &#123;</span><br><span class="line">                <span class="comment">// 若使用 ET，需 while(recv() &gt; 0) 直到 EAGAIN</span></span><br><span class="line">                <span class="built_in">recv_and_process</span>(fd);</span><br><span class="line">            &#125;</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<hr />
+<h3 id="5-selectpoll-的致命缺陷为什么被-epoll-取代"><a class="markdownIt-Anchor" href="#5-selectpoll-的致命缺陷为什么被-epoll-取代"></a> 5. select/poll 的“致命缺陷”（为什么被 epoll 取代）</h3>
+<ul>
+<li><strong>内存拷贝开销大</strong>：每次调用 <code>select</code>/<code>poll</code> 都要在内核和用户空间之间复制整个 fd 集合。如果有 10 万个连接，即使只有 1 个活跃，也得复制 10 万个 fd 的数据结构。</li>
+<li><strong>时间复杂度高</strong>：内核需要通过遍历整个数组来检查就绪状态，O(n)。当 n 达到十万级时，<code>select</code>/<code>poll</code> 的系统调用延迟会急剧上升（超过 1 毫秒），而 <code>epoll_wait</code> 仍能保持在微秒级。</li>
+</ul>
+<hr />
+<h3 id="6-补充其他操作系统的-io-多路复用"><a class="markdownIt-Anchor" href="#6-补充其他操作系统的-io-多路复用"></a> 6. 补充：其他操作系统的 I/O 多路复用</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">操作系统</th>
+<th style="text-align:left">接口</th>
+<th style="text-align:left">特点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Linux</strong></td>
+<td style="text-align:left"><code>epoll</code></td>
+<td style="text-align:left">基于回调 + 红黑树，最成熟、最推荐</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>FreeBSD/macOS</strong></td>
+<td style="text-align:left"><code>kqueue</code></td>
+<td style="text-align:left">功能类似 epoll，支持多种事件类型（文件、信号、进程）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Windows</strong></td>
+<td style="text-align:left"><code>IOCP</code>（Proactor）</td>
+<td style="text-align:left">真正的异步 I/O，而非 I/O 多路复用（接口思路不同）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>跨平台封装</strong></td>
+<td style="text-align:left"><code>libevent</code> / <code>Boost.Asio</code></td>
+<td style="text-align:left">底层自动选择 epoll/kqueue/IOCP，提供统一 API</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h3 id="总结到底该怎么选"><a class="markdownIt-Anchor" href="#总结到底该怎么选"></a> 总结：到底该怎么选？</h3>
+<ol>
+<li><strong>并发连接数很少（小于 1000）</strong>：<code>select</code>/<code>poll</code> 足够简单，无需引入 epoll 的复杂性。</li>
+<li><strong>高并发服务端（连接数 &gt; 5000）</strong>：<strong>必须用 epoll</strong>（Linux 平台）。配合非阻塞 I/O + ET 模式，搭配线程池或 C++20 协程，可以支撑百万连接。</li>
+<li><strong>涉及磁盘文件 I/O</strong>：注意 <code>epoll</code> 不支持普通磁盘文件的监听（会返回 <code>EPERM</code>）。大文件读写应配合 <code>io_uring</code> 或线程池。</li>
+</ol>
+<p><strong>核心认知</strong>：I/O 多路复用是“同步 I/O”（因为数据拷贝仍是线程亲自做），但它解决了“等待数据就绪”阶段的阻塞问题，是高性能网络编程的基石。</p>
+<hr />
+<h2 id="六-现代服务器开发框架库"><a class="markdownIt-Anchor" href="#六-现代服务器开发框架库"></a> 六、现代服务器开发框架/库</h2>
+<p>表格</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:center">语言</th>
+<th style="text-align:center">框架/库</th>
+<th style="text-align:center">模型</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:center">C/C++</td>
+<td style="text-align:center">libevent, libuv, Boost.Asio</td>
+<td style="text-align:center">Reactor</td>
+</tr>
+<tr>
+<td style="text-align:center">Java</td>
+<td style="text-align:center">Netty, Undertow</td>
+<td style="text-align:center">Reactor + 多线程</td>
+</tr>
+<tr>
+<td style="text-align:center">Go</td>
+<td style="text-align:center">net/http, gnet</td>
+<td style="text-align:center">Goroutine（协程）</td>
+</tr>
+<tr>
+<td style="text-align:center">Python</td>
+<td style="text-align:center">asyncio, Tornado</td>
+<td style="text-align:center">Event-loop + 协程</td>
+</tr>
+<tr>
+<td style="text-align:center">Rust</td>
+<td style="text-align:center">Tokio, async-std</td>
+<td style="text-align:center">Async/Await + Reactor</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="七-性能调优要点"><a class="markdownIt-Anchor" href="#七-性能调优要点"></a> 七、性能调优要点</h2>
+<ol>
+<li><strong>避免阻塞操作</strong>：数据库查询、文件 I/O 应异步化或交由线程池。</li>
+<li><strong>合理设置 backlog</strong>：<code>listen(sockfd, backlog)</code> 控制等待队列长度。</li>
+<li><strong>TCP 参数调优</strong>：- <code>SO_REUSEADDR</code>：快速重启绑定端口
+<ul>
+<li><code>TCP_NODELAY</code>：禁用 Nagle 算法（降低延迟）</li>
+<li><code>SO_RCVBUF</code> / <code>SO_SNDBUF</code>：调整缓冲区大小</li>
+</ul>
+</li>
+<li><strong>使用 ET 模式 + 非阻塞 socket</strong>：最大化 epoll 效率。</li>
+<li><strong>负载均衡</strong>：单机性能有限，需结合 LVS/Nginx 做集群。</li>
+</ol>
+<hr />
+<h2 id="八-安全考虑"><a class="markdownIt-Anchor" href="#八-安全考虑"></a> 八、安全考虑</h2>
+<ul>
+<li>防止 <strong>DDoS</strong>：连接数限制、速率限制</li>
+<li>防止 <strong>缓冲区溢出</strong>：严格校验输入长度</li>
+<li>使用 <strong>TLS/SSL</strong>：加密通信（OpenSSL、BoringSSL）</li>
+<li>避免 <strong>Slowloris 攻击</strong>：设置读写超时</li>
+</ul>
+<hr />
+<h2 id="总结"><a class="markdownIt-Anchor" href="#总结"></a> 总结</h2>
+<p>服务器网络编程的核心在于：</p>
+<blockquote>
+<p><strong>“用最少的资源，高效、可靠地处理海量并发连接。”</strong></p>
+</blockquote>
+<p>掌握以下四点即可构建高性能服务器：</p>
+<ol>
+<li><strong>理解 I/O 模型</strong>（尤其是 epoll/kqueue）</li>
+<li><strong>选择合适的并发模型</strong>（Reactor / 协程）</li>
+<li><strong>处理 TCP 流特性</strong>（粘包、心跳、超时）</li>
+<li><strong>避免性能陷阱</strong>（阻塞、内存拷贝、锁竞争）</li>
+</ol>
+<h2 id="详解ipv4-和-ipv6"><a class="markdownIt-Anchor" href="#详解ipv4-和-ipv6"></a> 详解IPv4 和 IPv6</h2>
+<p>IP 地址（Internet Protocol Address）是用于在网络中唯一标识设备的逻辑地址。它使得设备之间能够相互通信。目前广泛使用的 IP 地址主要有两种版本：<strong>IPv4</strong> 和 <strong>IPv6</strong>。下面分别详细说明它们的组成、格式、特点及区别。</p>
+<hr />
+<h2 id="一-ipv4-地址"><a class="markdownIt-Anchor" href="#一-ipv4-地址"></a> 一、IPv4 地址</h2>
+<h3 id="1-基本组成"><a class="markdownIt-Anchor" href="#1-基本组成"></a> 1. 基本组成</h3>
+<ul>
+<li>IPv4（Internet Protocol version 4）使用 <strong>32 位（4 字节）</strong> 的地址空间。</li>
+<li>总共可表示 <code>255*255*255*255 =4,294,967,296232</code> 个地址（约 43 亿个）。</li>
+</ul>
+<h3 id="2-表示方式"><a class="markdownIt-Anchor" href="#2-表示方式"></a> 2. 表示方式</h3>
+<ul>
+<li>采用 <strong>点分十进制（Dotted Decimal Notation）</strong> 表示法：- 将 32 位地址分为 4 个 8 位（1 字节）的段，每段转换为十进制数，用点号 <code>.</code> 分隔。
+<ul>
+<li>例如：<code>192.168.1.1</code></li>
+</ul>
+</li>
+</ul>
+<h3 id="3-结构划分"><a class="markdownIt-Anchor" href="#3-结构划分"></a> 3. 结构划分</h3>
+<p>IPv4 地址由两部分组成：</p>
+<ul>
+<li><strong>网络号（Network ID）</strong>：标识所属网络。</li>
+<li><strong>主机号（Host ID）</strong>：标识该网络中的具体设备。</li>
+</ul>
+<p>根据地址的前几位，IPv4 地址被划分为 <strong>A、B、C、D、E</strong> 五类：<br />
+表格</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:center">类别</th>
+<th style="text-align:center">范围（首字节）</th>
+<th style="text-align:center">网络位数</th>
+<th style="text-align:center">主机位数</th>
+<th style="text-align:center">用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:center">A</td>
+<td style="text-align:center">1 – 126</td>
+<td style="text-align:center">8 位</td>
+<td style="text-align:center">24 位</td>
+<td style="text-align:center">大型网络</td>
+</tr>
+<tr>
+<td style="text-align:center">B</td>
+<td style="text-align:center">128 – 191</td>
+<td style="text-align:center">16 位</td>
+<td style="text-align:center">16 位</td>
+<td style="text-align:center">中型网络</td>
+</tr>
+<tr>
+<td style="text-align:center">C</td>
+<td style="text-align:center">192 – 223</td>
+<td style="text-align:center">24 位</td>
+<td style="text-align:center">8 位</td>
+<td style="text-align:center">小型网络</td>
+</tr>
+<tr>
+<td style="text-align:center">D</td>
+<td style="text-align:center">224 – 239</td>
+<td style="text-align:center">—</td>
+<td style="text-align:center">—</td>
+<td style="text-align:center">组播（Multicast）</td>
+</tr>
+<tr>
+<td style="text-align:center">E</td>
+<td style="text-align:center">240 – 255</td>
+<td style="text-align:center">—</td>
+<td style="text-align:center">—</td>
+<td style="text-align:center">保留（实验用）</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>注意：127.x.x.x 是回环地址（如 127.0.0.1），不用于实际网络通信。</p>
+</blockquote>
+<ul>
+<li>以0开头的地址，都是不可以用的</li>
+<li>以0结尾的地址，表示的是网段，而不是具体的地址</li>
+<li>224开头到239开头的地址，是组播地址，不可用于点对点的传输</li>
+</ul>
+<h3 id="4-特殊地址"><a class="markdownIt-Anchor" href="#4-特殊地址"></a> 4. 特殊地址</h3>
+<ul>
+<li><strong>0.0.0.0</strong>：表示默认路由或“任意地址”。</li>
+<li><strong>255.255.255.255</strong>：受限广播地址。</li>
+<li><strong>127.0.0.1</strong>：本地回环地址。</li>
+<li><strong>169.254.x.x</strong>：APIPA（自动私有 IP 寻址），当 DHCP 失败时自动分配。</li>
+<li><strong>私有地址（不可在公网路由）</strong>：- A 类：10.0.0.0 – 10.255.255.255
+<ul>
+<li>B 类：172.16.0.0 – 172.31.255.255</li>
+<li>C 类：192.168.0.0 – 192.168.255.255</li>
+</ul>
+</li>
+</ul>
+<h3 id="5-子网掩码subnet-mask"><a class="markdownIt-Anchor" href="#5-子网掩码subnet-mask"></a> 5. 子网掩码（Subnet Mask）</h3>
+<ul>
+<li>用于区分网络号和主机号。</li>
+<li>例如：<code>255.255.255.0</code> 表示前 24 位是网络号，后 8 位是主机号（即 /24）。</li>
+</ul>
+<hr />
+<h2 id="二-ipv6-地址"><a class="markdownIt-Anchor" href="#二-ipv6-地址"></a> 二、IPv6 地址</h2>
+<h3 id="1-基本组成-2"><a class="markdownIt-Anchor" href="#1-基本组成-2"></a> 1. 基本组成</h3>
+<ul>
+<li>IPv6（Internet Protocol version 6）使用 <strong>128 位（16 字节）</strong> 地址空间。</li>
+<li>总共可表示 2128≈3.4×10382128≈3.4×1038 个地址，几乎无限。</li>
+</ul>
+<h3 id="2-表示方式-2"><a class="markdownIt-Anchor" href="#2-表示方式-2"></a> 2. 表示方式</h3>
+<ul>
+<li>采用 <strong>冒号十六进制（Colon-Hexadecimal）</strong> 表示法：- 将 128 位地址分为 8 段，每段 16 位（4 个十六进制数字），用冒号 <code>:</code> 分隔。
+<ul>
+<li>例如：<code>2001:0db8:85a3:0000:0000:8a2e:0370:7334</code></li>
+</ul>
+</li>
+</ul>
+<h4 id="压缩规则简化写法"><a class="markdownIt-Anchor" href="#压缩规则简化写法"></a> 压缩规则（简化写法）：</h4>
+<ul>
+<li><strong>前导零可省略</strong>：<code>2001:db8:85a3:0:0:8a2e:370:7334</code></li>
+<li><strong>连续全零段可用 <code>::</code> 代替（仅一次）</strong>：- 上例可进一步压缩为：<code>2001:db8:85a3::8a2e:370:7334</code></li>
+</ul>
+<h3 id="3-地址类型"><a class="markdownIt-Anchor" href="#3-地址类型"></a> 3. 地址类型</h3>
+<p>IPv6 不再使用“类别”概念，而是按功能分为三类：<br />
+表格</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:center">类型</th>
+<th style="text-align:center">说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:center"><strong>单播（Unicast）</strong></td>
+<td style="text-align:center">标识单个接口，数据包发往一个目标。</td>
+</tr>
+<tr>
+<td style="text-align:center"><strong>组播（Multicast）</strong></td>
+<td style="text-align:center">标识一组接口，数据包发往多个目标（取代广播）。</td>
+</tr>
+<tr>
+<td style="text-align:center"><strong>任播（Anycast）</strong></td>
+<td style="text-align:center">标识一组接口，但数据包只送达“最近”的一个（按路由距离）。</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>IPv6 <strong>没有广播地址</strong>，广播功能由组播实现。</p>
+</blockquote>
+<h3 id="4-常见-ipv6-地址前缀"><a class="markdownIt-Anchor" href="#4-常见-ipv6-地址前缀"></a> 4. 常见 IPv6 地址前缀</h3>
+<ul>
+<li><strong><code>::1/128</code></strong>：本地回环地址（相当于 IPv4 的 127.0.0.1）</li>
+<li><strong><code>::/128</code></strong>：未指定地址（类似 0.0.0.0）</li>
+<li><strong><code>fe80::/10</code></strong>：链路本地地址（Link-Local），仅在同一物理/逻辑链路内有效</li>
+<li><strong><code>fc00::/7</code></strong>：唯一本地地址（ULA，Unique Local Address），相当于 IPv4 的私有地址</li>
+<li><strong><code>2000::/3</code></strong>：全球单播地址（Global Unicast），可在互联网上路由</li>
+</ul>
+<h3 id="5-地址结构以全球单播为例"><a class="markdownIt-Anchor" href="#5-地址结构以全球单播为例"></a> 5. 地址结构（以全球单播为例）</h3>
+<p>典型的全球单播 IPv6 地址结构如下：<br />
+text编辑</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">| 3 bits |   45 bits   |   16 bits   |      64 bits       |</span><br><span class="line">+--------+-------------+-------------+--------------------+</span><br><span class="line">| 001    | Global Routing Prefix | Subnet ID | Interface ID (EUI-64 或随机) |</span><br></pre></td></tr></table></figure>
+<ul>
+<li><strong>Global Routing Prefix</strong>：由 ISP 分配的全球路由前缀。</li>
+<li><strong>Subnet ID</strong>：组织内部子网划分。</li>
+<li><strong>Interface ID</strong>：设备接口标识，常由 MAC 地址通过 EUI-64 生成，或使用隐私扩展（随机生成）。</li>
+</ul>
+<hr />
+<h2 id="三-ipv4-与-ipv6-主要区别总结"><a class="markdownIt-Anchor" href="#三-ipv4-与-ipv6-主要区别总结"></a> 三、IPv4 与 IPv6 主要区别总结</h2>
+<p>表格</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:center">特性</th>
+<th style="text-align:center">IPv4</th>
+<th style="text-align:center">IPv6</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:center">地址长度</td>
+<td style="text-align:center">32 位</td>
+<td style="text-align:center">128 位</td>
+</tr>
+<tr>
+<td style="text-align:center">地址数量</td>
+<td style="text-align:center">~43 亿</td>
+<td style="text-align:center">~3.4×10³⁸</td>
+</tr>
+<tr>
+<td style="text-align:center">表示法</td>
+<td style="text-align:center">点分十进制</td>
+<td style="text-align:center">冒号十六进制</td>
+</tr>
+<tr>
+<td style="text-align:center">配置方式</td>
+<td style="text-align:center">手动 / DHCP</td>
+<td style="text-align:center">自动配置（SLAAC）、DHCPv6</td>
+</tr>
+<tr>
+<td style="text-align:center">广播</td>
+<td style="text-align:center">支持</td>
+<td style="text-align:center">不支持（用组播替代）</td>
+</tr>
+<tr>
+<td style="text-align:center">安全性</td>
+<td style="text-align:center">依赖附加协议（如 IPsec）</td>
+<td style="text-align:center">内置 IPsec 支持</td>
+</tr>
+<tr>
+<td style="text-align:center">报头结构</td>
+<td style="text-align:center">较复杂，含校验和等</td>
+<td style="text-align:center">更简洁，无校验和，提高路由效率</td>
+</tr>
+<tr>
+<td style="text-align:center">移动性</td>
+<td style="text-align:center">有限支持</td>
+<td style="text-align:center">原生支持移动 IPv6</td>
+</tr>
+<tr>
+<td style="text-align:center">NAT 需求</td>
+<td style="text-align:center">广泛使用（因地址不足）</td>
+<td style="text-align:center">基本不需要（地址充足）</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="四-过渡技术ipv4-ipv6"><a class="markdownIt-Anchor" href="#四-过渡技术ipv4-ipv6"></a> 四、过渡技术（IPv4 → IPv6）</h2>
+<p>由于 IPv4 仍在广泛使用，IPv6 的部署通常采用以下过渡机制：</p>
+<ul>
+<li><strong>双栈（Dual Stack）</strong>：设备同时运行 IPv4 和 IPv6。</li>
+<li><strong>隧道（Tunneling）</strong>：如 6to4、GRE，将 IPv6 包封装在 IPv4 中传输。</li>
+<li><strong>协议转换（Translation）</strong>：如 NAT64，实现 IPv6 与 IPv4 互访。</li>
+</ul>
+
+    </div>
+
+    
+    
+    
+        <div class="reward-container">
+  <div>Buy me a coffee please.</div>
+  <button onclick="var qr = document.getElementById('qr'); qr.style.display = (qr.style.display === 'none') ? 'block' : 'none';">
+    Donate
+  </button>
+  <div id="qr" style="display: none;">
+      
+      <div style="display: inline-block;">
+        <img src="/images/wechatpay.jpg" alt="lsqyling WeChat Pay">
+        <p>WeChat Pay</p>
+      </div>
+
+  </div>
+</div>
+
+
+      <footer class="post-footer">
+          
+          <div class="post-tags">
+              <a href="/tags/%E7%BD%91%E7%BB%9C%E7%BC%96%E7%A8%8B/" rel="tag"><i class="fa fa-tag"></i> 网络编程</a>
+          </div>
+
+        
+
+
+        
+    <div class="post-nav">
+      <div class="post-nav-item">
+    <a href="/hstring-vs-string/" rel="prev" title="hstring测试报告">
+      <i class="fa fa-chevron-left"></i> hstring测试报告
+    </a></div>
+      <div class="post-nav-item">
+    <a href="/coronet/" rel="next" title="coronet高性能协成网络库">
+      coronet高性能协成网络库 <i class="fa fa-chevron-right"></i>
+    </a></div>
+    </div>
+      </footer>
+    
+  </article>
+  
+  
+  
+
+
+
+          </div>
+          
+
+<script>
+  window.addEventListener('tabs:register', () => {
+    let { activeClass } = CONFIG.comments;
+    if (CONFIG.comments.storage) {
+      activeClass = localStorage.getItem('comments_active') || activeClass;
+    }
+    if (activeClass) {
+      let activeTab = document.querySelector(`a[href="#comment-${activeClass}"]`);
+      if (activeTab) {
+        activeTab.click();
+      }
+    }
+  });
+  if (CONFIG.comments.storage) {
+    window.addEventListener('tabs:click', event => {
+      if (!event.target.matches('.tabs-comment .tab-content .tab-pane')) return;
+      let commentClass = event.target.classList[1];
+      localStorage.setItem('comments_active', commentClass);
+    });
+  }
+</script>
+
+        </div>
+          
+  
+  <div class="toggle sidebar-toggle">
+    <span class="toggle-line toggle-line-first"></span>
+    <span class="toggle-line toggle-line-middle"></span>
+    <span class="toggle-line toggle-line-last"></span>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-inner">
+
+      <ul class="sidebar-nav motion-element">
+        <li class="sidebar-nav-toc">
+          Table of Contents
+        </li>
+        <li class="sidebar-nav-overview">
+          Overview
+        </li>
+      </ul>
+
+      <!--noindex-->
+      <div class="post-toc-wrap sidebar-panel">
+          <div class="post-toc motion-element"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%80-%E5%9F%BA%E7%A1%80%E7%BD%91%E7%BB%9C%E9%80%9A%E4%BF%A1%E6%A8%A1%E5%9E%8B"><span class="nav-number">1.</span> <span class="nav-text"> 一、基础：网络通信模型</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#1-osi-%E4%B8%8E-tcpip-%E6%A8%A1%E5%9E%8B"><span class="nav-number">1.1.</span> <span class="nav-text"> 1. OSI 与 TCP&#x2F;IP 模型</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-%E5%A5%97%E6%8E%A5%E5%AD%97socket"><span class="nav-number">1.2.</span> <span class="nav-text"> 2. 套接字（Socket）</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-tcp-%E5%86%85%E9%83%A8%E5%8E%9F%E7%90%86"><span class="nav-number">1.3.</span> <span class="nav-text"> 3. TCP 内部原理</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-udp-%E5%86%85%E9%83%A8%E5%8E%9F%E7%90%86"><span class="nav-number">1.4.</span> <span class="nav-text"> 4. UDP 内部原理</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BA%8C-%E7%BD%91%E7%BB%9C%E9%80%9A%E4%BF%A1%E4%B8%AD%E7%9A%84%E9%98%BB%E5%A1%9E%E5%92%8C%E9%9D%9E%E9%98%BB%E5%A1%9Eio%E7%9A%84%E5%8C%BA%E5%88%AB"><span class="nav-number">2.</span> <span class="nav-text"> 二 网络通信中的阻塞和非阻塞IO的区别</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#1-%E7%B3%BB%E7%BB%9F%E8%B0%83%E7%94%A8%E5%B1%82%E9%9D%A2%E7%9A%84%E6%97%B6%E9%97%B4%E7%BA%BF%E5%AF%B9%E6%AF%94"><span class="nav-number">2.1.</span> <span class="nav-text"> 1. 系统调用层面的“时间线”对比</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-%E9%98%BB%E5%A1%9E-io-%E5%92%8C%E9%9D%9E%E9%98%BB%E5%A1%9E-io-%E7%9A%84%E8%87%B4%E5%91%BD%E8%AF%AF%E5%8C%BA"><span class="nav-number">2.2.</span> <span class="nav-text"> 2. 阻塞 I&#x2F;O 和非阻塞 I&#x2F;O 的“致命误区”</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-%E7%BC%96%E7%A8%8B%E6%A8%A1%E5%9E%8B%E4%B8%8E%E4%BB%A3%E7%A0%81%E7%A4%BA%E4%BE%8B"><span class="nav-number">2.3.</span> <span class="nav-text"> 3. 编程模型与代码示例</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#%E9%98%BB%E5%A1%9E-io%E4%BC%A0%E7%BB%9F%E5%A4%9A%E7%BA%BF%E7%A8%8B%E6%A8%A1%E5%9E%8B"><span class="nav-number">2.3.1.</span> <span class="nav-text"> 阻塞 I&#x2F;O（传统多线程模型）</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E9%9D%9E%E9%98%BB%E5%A1%9E-io%E9%85%8D%E5%90%88-epoll-reactor-%E6%A8%A1%E5%BC%8F"><span class="nav-number">2.3.2.</span> <span class="nav-text"> 非阻塞 I&#x2F;O（配合 epoll &#x2F; Reactor 模式）</span></a></li></ol></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-%E9%98%BB%E5%A1%9E%E9%9D%9E%E9%98%BB%E5%A1%9E-%E4%B8%8E-%E5%90%8C%E6%AD%A5%E5%BC%82%E6%AD%A5-%E7%9A%84%E5%85%B3%E7%B3%BB%E5%9B%9B%E8%B1%A1%E9%99%90%E5%9B%BE"><span class="nav-number">2.4.</span> <span class="nav-text"> 4. 阻塞&#x2F;非阻塞 与 同步&#x2F;异步 的关系（四象限图）</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-%E5%AE%9E%E9%99%85%E5%B7%A5%E7%A8%8B%E9%80%89%E5%9E%8B%E5%BB%BA%E8%AE%AE"><span class="nav-number">2.5.</span> <span class="nav-text"> 5. 实际工程选型建议</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-%E9%92%88%E5%AF%B9%E4%BD%A0%E4%B9%8B%E5%89%8D-quic-%E5%9C%BA%E6%99%AF%E7%9A%84%E5%85%B3%E8%81%94"><span class="nav-number">2.6.</span> <span class="nav-text"> 6. 针对你之前 QUIC 场景的关联</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BB%A5%E4%B8%8B%E6%98%AF%E7%8E%B0%E4%BB%A3-cc-%E6%9C%8D%E5%8A%A1%E7%AB%AF%E5%A4%84%E7%90%86%E5%B9%B6%E5%8F%91%E8%BF%9E%E6%8E%A5%E7%9A%84%E6%A0%87%E5%87%86%E5%AE%9E%E8%B7%B5%E4%BB%8E%E6%9E%B6%E6%9E%84%E9%80%89%E5%9E%8B-%E7%BA%BF%E7%A8%8B%E6%A8%A1%E5%9E%8B%E5%88%B0%E8%90%BD%E5%9C%B0%E7%BB%86%E8%8A%82%E9%80%90%E4%B8%80%E6%8B%86%E8%A7%A3"><span class="nav-number">3.</span> <span class="nav-text"> 以下是现代 C&#x2F;C++ 服务端处理并发连接的标准实践，从架构选型、线程模型到落地细节，逐一拆解。</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%89-%E5%90%8C%E6%AD%A5io%E5%92%8C%E5%BC%82%E6%AD%A5io%E7%9A%84%E5%8C%BA%E5%88%AB"><span class="nav-number">4.</span> <span class="nav-text"> 三 同步IO和异步IO的区别？</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#1-io-%E6%93%8D%E4%BD%9C%E7%9A%84%E4%B8%A4%E4%B8%AA%E9%98%B6%E6%AE%B5%E5%85%B3%E9%94%AE%E6%8B%86%E8%A7%A3"><span class="nav-number">4.1.</span> <span class="nav-text"> 1. I&#x2F;O 操作的两个阶段（关键拆解）</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-%E9%98%BB%E5%A1%9E%E9%9D%9E%E9%98%BB%E5%A1%9E-vs-%E5%90%8C%E6%AD%A5%E5%BC%82%E6%AD%A5%E5%9B%9B%E8%B1%A1%E9%99%90%E7%BB%88%E6%9E%81%E6%BE%84%E6%B8%85"><span class="nav-number">4.2.</span> <span class="nav-text"> 2. 阻塞&#x2F;非阻塞 vs 同步&#x2F;异步（四象限终极澄清）</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-%E5%AE%9E%E6%88%98%E5%AF%B9%E6%AF%94%E5%90%8C%E6%AD%A5-ioepoll-vs-%E5%BC%82%E6%AD%A5-ioio_uring"><span class="nav-number">4.3.</span> <span class="nav-text"> 3. 实战对比：同步 I&#x2F;O（epoll） vs 异步 I&#x2F;O（io_uring）</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#%E5%90%8C%E6%AD%A5-ioepoll-%E9%9D%9E%E9%98%BB%E5%A1%9E-socket"><span class="nav-number">4.3.1.</span> <span class="nav-text"> 同步 I&#x2F;O（epoll + 非阻塞 Socket）</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E5%BC%82%E6%AD%A5-ioio_uring"><span class="nav-number">4.3.2.</span> <span class="nav-text"> 异步 I&#x2F;O（io_uring）</span></a></li></ol></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-%E7%8E%B0%E5%AE%9E%E4%B8%AD%E7%9A%84%E9%80%82%E7%94%A8%E5%9C%BA%E6%99%AF"><span class="nav-number">4.4.</span> <span class="nav-text"> 4. 现实中的适用场景</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#%E4%BC%98%E5%85%88%E9%80%89%E6%8B%A9%E5%90%8C%E6%AD%A5-ioepollreactor"><span class="nav-number">4.4.1.</span> <span class="nav-text"> 优先选择同步 I&#x2F;O（epoll&#x2F;Reactor）</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E4%BC%98%E5%85%88%E9%80%89%E6%8B%A9%E5%BC%82%E6%AD%A5-ioio_uringiocp"><span class="nav-number">4.4.2.</span> <span class="nav-text"> 优先选择异步 I&#x2F;O（io_uring&#x2F;IOCP）</span></a></li></ol></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-%E9%92%88%E5%AF%B9%E4%BD%A0-c20-%E5%8D%8F%E7%A8%8B%E5%BC%80%E5%8F%91%E7%9A%84%E5%85%B3%E9%94%AE%E5%90%AF%E7%A4%BA"><span class="nav-number">4.5.</span> <span class="nav-text"> 5. 针对你 C++20 协程开发的关键启示</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%9B%9B-socket%E9%80%9A%E4%BF%A1%E4%B8%AD%E5%A6%82%E4%BD%95%E5%A4%84%E7%90%86%E5%B9%B6%E5%8F%91%E8%BF%9E%E6%8E%A5"><span class="nav-number">5.</span> <span class="nav-text"> 四 Socket通信中如何处理并发连接？</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#1-%E6%9E%B6%E6%9E%84%E6%BC%94%E8%BF%9B%E4%BB%8E-c10k-%E5%88%B0-c1000m"><span class="nav-number">5.1.</span> <span class="nav-text"> 1. 架构演进：从 C10K 到 C1000M</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-%E5%B7%A5%E4%B8%9A%E7%BA%A7%E6%A0%87%E5%87%86%E5%AE%9E%E7%8E%B0reactor-%E6%A8%A1%E5%BC%8Fepoll-%E9%9D%9E%E9%98%BB%E5%A1%9E-io"><span class="nav-number">5.2.</span> <span class="nav-text"> 2. 工业级标准实现：Reactor 模式（epoll + 非阻塞 I&#x2F;O）</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#%E7%BA%BF%E7%A8%8B%E6%A8%A1%E5%9E%8B%E9%80%89%E5%9E%8B%E5%85%B3%E9%94%AE%E5%86%B3%E7%AD%96"><span class="nav-number">5.2.1.</span> <span class="nav-text"> 线程模型选型（关键决策）</span></a></li></ol></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-%E5%BF%85%E9%A1%BB%E6%8E%8C%E6%8F%A1%E7%9A%84%E5%BA%95%E5%B1%82%E4%BC%98%E5%8C%96%E7%BB%86%E8%8A%82%E9%81%BF%E5%9D%91%E6%8C%87%E5%8D%97"><span class="nav-number">5.3.</span> <span class="nav-text"> 3. 必须掌握的底层优化细节（避坑指南）</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-%E5%A6%82%E6%9E%9C%E4%B8%9A%E5%8A%A1%E9%80%BB%E8%BE%91%E8%80%97%E6%97%B6%E8%BE%83%E9%95%BF%E6%80%8E%E4%B9%88%E5%8A%9E%E5%BC%82%E6%AD%A5%E5%8C%96"><span class="nav-number">5.4.</span> <span class="nav-text"> 4. 如果业务逻辑耗时较长怎么办？（异步化）</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-%E7%8E%B0%E4%BB%A3-c-%E7%9A%84%E7%BB%88%E6%9E%81%E8%A7%A3%E6%B3%95%E5%8D%8F%E7%A8%8B-reactor"><span class="nav-number">5.5.</span> <span class="nav-text"> 5. 现代 C++ 的终极解法：协程 + Reactor</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%80%BB%E7%BB%93%E9%AB%98%E5%B9%B6%E5%8F%91-socket-%E5%A4%84%E7%90%86%E7%9A%84%E4%B8%89%E5%B1%82%E6%9E%B6%E6%9E%84%E6%B8%85%E5%8D%95"><span class="nav-number">5.6.</span> <span class="nav-text"> 总结：高并发 Socket 处理的三层架构清单</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BA%94-io%E5%A4%9A%E8%B7%AF%E5%A4%8D%E7%94%A8%E7%9A%84%E5%AE%9E%E7%8E%B0%E6%9C%BA%E5%88%B6"><span class="nav-number">6.</span> <span class="nav-text"> 五 IO多路复用的实现机制？</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#1-%E4%B8%89%E5%A4%A7%E5%AE%9E%E7%8E%B0%E6%9C%BA%E5%88%B6%E5%AF%B9%E6%AF%94select-poll-epoll"><span class="nav-number">6.1.</span> <span class="nav-text"> 1. 三大实现机制对比（select &#x2F; poll &#x2F; epoll）</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-%E6%B7%B1%E5%85%A5%E5%BA%95%E5%B1%82epoll-%E7%9A%84%E6%9D%80%E6%89%8B%E9%94%8F%E5%AE%9E%E7%8E%B0%E6%9C%BA%E5%88%B6"><span class="nav-number">6.2.</span> <span class="nav-text"> 2. 深入底层：epoll 的“杀手锏”实现机制</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#21-%E4%B8%89%E4%B8%AA%E6%A0%B8%E5%BF%83-api"><span class="nav-number">6.2.1.</span> <span class="nav-text"> 2.1 三个核心 API</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#22-%E4%B8%BA%E4%BB%80%E4%B9%88-epoll-%E4%B8%8D%E9%9C%80%E8%A6%81%E5%85%A8%E9%87%8F%E6%8B%B7%E8%B4%9D%E5%85%B3%E9%94%AE%E9%9B%B6%E6%8B%B7%E8%B4%9D"><span class="nav-number">6.2.2.</span> <span class="nav-text"> 2.2 为什么 epoll 不需要全量拷贝？（关键零拷贝）</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#23-%E4%BA%8B%E4%BB%B6%E5%B0%B1%E7%BB%AA%E9%80%9A%E7%9F%A5%E6%9C%BA%E5%88%B6%E5%9B%9E%E8%B0%83-vs-%E8%BD%AE%E8%AF%A2"><span class="nav-number">6.2.3.</span> <span class="nav-text"> 2.3 事件就绪通知机制（回调 vs 轮询）</span></a></li></ol></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-%E6%B0%B4%E5%B9%B3%E8%A7%A6%E5%8F%91lt%E4%B8%8E%E8%BE%B9%E7%BC%98%E8%A7%A6%E5%8F%91et%E7%9A%84%E6%9C%AC%E8%B4%A8%E5%8C%BA%E5%88%AB"><span class="nav-number">6.3.</span> <span class="nav-text"> 3. 水平触发（LT）与边缘触发（ET）的本质区别</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-%E5%AE%8C%E6%95%B4%E7%9A%84-epoll-%E4%BA%8B%E4%BB%B6%E5%BE%AA%E7%8E%AF%E4%BC%AA%E4%BB%A3%E7%A0%81%E7%BB%8F%E5%85%B8-reactor-%E6%A8%A1%E5%BC%8F"><span class="nav-number">6.4.</span> <span class="nav-text"> 4. 完整的 epoll 事件循环伪代码（经典 Reactor 模式）</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-selectpoll-%E7%9A%84%E8%87%B4%E5%91%BD%E7%BC%BA%E9%99%B7%E4%B8%BA%E4%BB%80%E4%B9%88%E8%A2%AB-epoll-%E5%8F%96%E4%BB%A3"><span class="nav-number">6.5.</span> <span class="nav-text"> 5. select&#x2F;poll 的“致命缺陷”（为什么被 epoll 取代）</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-%E8%A1%A5%E5%85%85%E5%85%B6%E4%BB%96%E6%93%8D%E4%BD%9C%E7%B3%BB%E7%BB%9F%E7%9A%84-io-%E5%A4%9A%E8%B7%AF%E5%A4%8D%E7%94%A8"><span class="nav-number">6.6.</span> <span class="nav-text"> 6. 补充：其他操作系统的 I&#x2F;O 多路复用</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%80%BB%E7%BB%93%E5%88%B0%E5%BA%95%E8%AF%A5%E6%80%8E%E4%B9%88%E9%80%89"><span class="nav-number">6.7.</span> <span class="nav-text"> 总结：到底该怎么选？</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%85%AD-%E7%8E%B0%E4%BB%A3%E6%9C%8D%E5%8A%A1%E5%99%A8%E5%BC%80%E5%8F%91%E6%A1%86%E6%9E%B6%E5%BA%93"><span class="nav-number">7.</span> <span class="nav-text"> 六、现代服务器开发框架&#x2F;库</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%83-%E6%80%A7%E8%83%BD%E8%B0%83%E4%BC%98%E8%A6%81%E7%82%B9"><span class="nav-number">8.</span> <span class="nav-text"> 七、性能调优要点</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%85%AB-%E5%AE%89%E5%85%A8%E8%80%83%E8%99%91"><span class="nav-number">9.</span> <span class="nav-text"> 八、安全考虑</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%80%BB%E7%BB%93"><span class="nav-number">10.</span> <span class="nav-text"> 总结</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%AF%A6%E8%A7%A3ipv4-%E5%92%8C-ipv6"><span class="nav-number">11.</span> <span class="nav-text"> 详解IPv4 和 IPv6</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%80-ipv4-%E5%9C%B0%E5%9D%80"><span class="nav-number">12.</span> <span class="nav-text"> 一、IPv4 地址</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#1-%E5%9F%BA%E6%9C%AC%E7%BB%84%E6%88%90"><span class="nav-number">12.1.</span> <span class="nav-text"> 1. 基本组成</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-%E8%A1%A8%E7%A4%BA%E6%96%B9%E5%BC%8F"><span class="nav-number">12.2.</span> <span class="nav-text"> 2. 表示方式</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-%E7%BB%93%E6%9E%84%E5%88%92%E5%88%86"><span class="nav-number">12.3.</span> <span class="nav-text"> 3. 结构划分</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-%E7%89%B9%E6%AE%8A%E5%9C%B0%E5%9D%80"><span class="nav-number">12.4.</span> <span class="nav-text"> 4. 特殊地址</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-%E5%AD%90%E7%BD%91%E6%8E%A9%E7%A0%81subnet-mask"><span class="nav-number">12.5.</span> <span class="nav-text"> 5. 子网掩码（Subnet Mask）</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BA%8C-ipv6-%E5%9C%B0%E5%9D%80"><span class="nav-number">13.</span> <span class="nav-text"> 二、IPv6 地址</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#1-%E5%9F%BA%E6%9C%AC%E7%BB%84%E6%88%90-2"><span class="nav-number">13.1.</span> <span class="nav-text"> 1. 基本组成</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-%E8%A1%A8%E7%A4%BA%E6%96%B9%E5%BC%8F-2"><span class="nav-number">13.2.</span> <span class="nav-text"> 2. 表示方式</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#%E5%8E%8B%E7%BC%A9%E8%A7%84%E5%88%99%E7%AE%80%E5%8C%96%E5%86%99%E6%B3%95"><span class="nav-number">13.2.1.</span> <span class="nav-text"> 压缩规则（简化写法）：</span></a></li></ol></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-%E5%9C%B0%E5%9D%80%E7%B1%BB%E5%9E%8B"><span class="nav-number">13.3.</span> <span class="nav-text"> 3. 地址类型</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-%E5%B8%B8%E8%A7%81-ipv6-%E5%9C%B0%E5%9D%80%E5%89%8D%E7%BC%80"><span class="nav-number">13.4.</span> <span class="nav-text"> 4. 常见 IPv6 地址前缀</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-%E5%9C%B0%E5%9D%80%E7%BB%93%E6%9E%84%E4%BB%A5%E5%85%A8%E7%90%83%E5%8D%95%E6%92%AD%E4%B8%BA%E4%BE%8B"><span class="nav-number">13.5.</span> <span class="nav-text"> 5. 地址结构（以全球单播为例）</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%89-ipv4-%E4%B8%8E-ipv6-%E4%B8%BB%E8%A6%81%E5%8C%BA%E5%88%AB%E6%80%BB%E7%BB%93"><span class="nav-number">14.</span> <span class="nav-text"> 三、IPv4 与 IPv6 主要区别总结</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%9B%9B-%E8%BF%87%E6%B8%A1%E6%8A%80%E6%9C%AFipv4-ipv6"><span class="nav-number">15.</span> <span class="nav-text"> 四、过渡技术（IPv4 → IPv6）</span></a></li></ol></div>
+      </div>
+      <!--/noindex-->
+
+      <div class="site-overview-wrap sidebar-panel">
+        <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="lsqyling"
+      src="/images/rabbit_cartoon.jpeg">
+  <p class="site-author-name" itemprop="name">lsqyling</p>
+  <div class="site-description" itemprop="description">技术分享</div>
+</div>
+<div class="site-state-wrap motion-element">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+          <a href="/archives/">
+        
+          <span class="site-state-item-count">37</span>
+          <span class="site-state-item-name">posts</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-tags">
+            <a href="/tags/">
+          
+        <span class="site-state-item-count">17</span>
+        <span class="site-state-item-name">tags</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author motion-element">
+      <span class="links-of-author-item">
+        <a href="https://github.com/lsqyling" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;lsqyling" rel="noopener" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="mailto:1058018384@qq.com" title="E-Mail → mailto:1058018384@qq.com" rel="noopener" target="_blank"><i class="fa fa-envelope fa-fw"></i>E-Mail</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="https://space.bilibili.com/354741030/favlist" title="Bilibili → https:&#x2F;&#x2F;space.bilibili.com&#x2F;354741030&#x2F;favlist" rel="noopener" target="_blank"><i class="fa custom bilibili fa-fw"></i>Bilibili</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="https://weibo.com/" title="Weibo → https:&#x2F;&#x2F;weibo.com" rel="noopener" target="_blank"><i class="fab fa-weibo fa-fw"></i>Weibo</a>
+      </span>
+  </div>
+
+
+
+      </div>
+        <div class="back-to-top motion-element">
+          <i class="fa fa-arrow-up"></i>
+          <span>0%</span>
+        </div>
+
+    </div>
+  </aside>
+  <div id="sidebar-dimmer"></div>
+
+
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        
+
+        
+
+<div class="copyright">
+  
+  &copy; 
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-heart"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">lsqyling</span>
+</div>
+
+        
+
+
+
+
+
+
+
+
+      </div>
+    </footer>
+  </div>
+
+  
+  <script src="/lib/anime.min.js"></script>
+  <script src="/lib/velocity/velocity.min.js"></script>
+  <script src="/lib/velocity/velocity.ui.min.js"></script>
+
+<script src="/js/utils.js"></script>
+
+<script src="/js/motion.js"></script>
+
+
+<script src="/js/schemes/pisces.js"></script>
+
+
+<script src="/js/next-boot.js"></script>
+
+
+
+
+  
+
+
+
+
+  
+<script src="/js/local-search.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+  
+
+  
+
+</body>
+</html>
