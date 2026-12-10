@@ -20,18 +20,18 @@
     var CONFIG = {"hostname":"lsqyling.github.io","root":"/","scheme":"Gemini","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"default"},"back2top":{"enable":true,"sidebar":true,"scrollpercent":true},"bookmark":{"enable":false,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.xml"};
   </script>
 
-  <meta name="description" content="前言：这是 B 站《C++ 拆解室》EP15《为什么 Google 不用 C++ 异常？》的文字拆解报告。一个已经进入 C++ 三十多年的核心特性，为什么今天仍被 Google、LLVM 明令禁用？答案要回到 1990 年定下的四条规矩：终止而非恢复、零开销查表、只处理同步错误、放弃编译期检查。本文按时间线拆开这四条规矩的来龙去脉，并用视频作者的实测数据，把异常与 std::expected 的">
+  <meta name="description" content="前言：这是 B 站《C++ 拆解室》两期节目的合并拆解报告。EP15《为什么 Google 不用 C++ 异常？》回答&quot;异常为什么被大厂禁用&quot;——答案要回到 1990 年定下的四条规矩：终止而非恢复、零开销查表、只处理同步错误、放弃编译期检查；EP16《有了异常，C++ 为什么还要 std::expected》回答&quot;那用什么替代&quot;——std::expect">
 <meta property="og:type" content="article">
-<meta property="og:title" content="C++ 异常机制拆解报告：为什么 Google 不用 C++ 异常？">
+<meta property="og:title" content="C++ 异常机制拆解报告：从&quot;大厂禁用&quot;到 std::expected">
 <meta property="og:url" content="https://lsqyling.github.io/cpp-exception-report/index.html">
 <meta property="og:site_name" content="积累沉淀">
-<meta property="og:description" content="前言：这是 B 站《C++ 拆解室》EP15《为什么 Google 不用 C++ 异常？》的文字拆解报告。一个已经进入 C++ 三十多年的核心特性，为什么今天仍被 Google、LLVM 明令禁用？答案要回到 1990 年定下的四条规矩：终止而非恢复、零开销查表、只处理同步错误、放弃编译期检查。本文按时间线拆开这四条规矩的来龙去脉，并用视频作者的实测数据，把异常与 std::expected 的">
+<meta property="og:description" content="前言：这是 B 站《C++ 拆解室》两期节目的合并拆解报告。EP15《为什么 Google 不用 C++ 异常？》回答&quot;异常为什么被大厂禁用&quot;——答案要回到 1990 年定下的四条规矩：终止而非恢复、零开销查表、只处理同步错误、放弃编译期检查；EP16《有了异常，C++ 为什么还要 std::expected》回答&quot;那用什么替代&quot;——std::expect">
 <meta property="og:locale" content="en_US">
 <meta property="article:published_time" content="2026-12-07T12:05:00.000Z">
-<meta property="article:modified_time" content="2026-12-10T03:43:33.647Z">
+<meta property="article:modified_time" content="2026-12-10T04:00:00.289Z">
 <meta property="article:author" content="lsqyling">
-<meta property="article:tag" content="CS">
 <meta property="article:tag" content="C++">
+<meta property="article:tag" content="CS">
 <meta property="article:tag" content="异常处理">
 <meta name="twitter:card" content="summary">
 
@@ -48,7 +48,7 @@
   };
 </script>
 
-  <title>C++ 异常机制拆解报告：为什么 Google 不用 C++ 异常？ | 积累沉淀</title>
+  <title>C++ 异常机制拆解报告：从"大厂禁用"到 std::expected | 积累沉淀</title>
   
 
 
@@ -79,15 +79,15 @@
   </style>
 </noscript>
 
-<!-- hexo injector head_end start -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css">
-
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hexo-math@4.0.0/dist/style.css">
-<script type="module" src="https://cdn.jsdelivr.net/npm/mermaid@latest/dist/mermaid.esm.min.mjs">
+<!-- hexo injector head_end start --><script type="module" src="https://cdn.jsdelivr.net/npm/mermaid@latest/dist/mermaid.esm.min.mjs">
     mermaid.initialize(
       startOnLoad: true,
     );
-    </script><!-- hexo injector head_end end --></head>
+    </script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hexo-math@4.0.0/dist/style.css">
+<!-- hexo injector head_end end --></head>
 <script>
   (function() {
     // 只检测当前页面是否包含 mermaid 图表
@@ -231,7 +231,7 @@
     </span>
       <header class="post-header">
         <h1 class="post-title" itemprop="name headline">
-          C++ 异常机制拆解报告：为什么 Google 不用 C++ 异常？
+          C++ 异常机制拆解报告：从"大厂禁用"到 std::expected
         </h1>
 
         <div class="post-meta">
@@ -248,7 +248,7 @@
                   <i class="far fa-calendar-check"></i>
                 </span>
                 <span class="post-meta-item-text">Edited on</span>
-                <time title="Modified: 2026-12-10 11:43:33" itemprop="dateModified" datetime="2026-12-10T11:43:33+08:00">2026-12-10</time>
+                <time title="Modified: 2026-12-10 12:00:00" itemprop="dateModified" datetime="2026-12-10T12:00:00+08:00">2026-12-10</time>
               </span>
 
           
@@ -263,10 +263,10 @@
 
       
         <blockquote>
-<p>前言：这是 B 站《C++ 拆解室》EP15《为什么 Google 不用 C++ 异常？》的文字拆解报告。一个已经进入 C++ 三十多年的核心特性，为什么今天仍被 Google、LLVM 明令禁用？答案要回到 1990 年定下的四条规矩：<strong>终止而非恢复、零开销查表、只处理同步错误、放弃编译期检查</strong>。本文按时间线拆开这四条规矩的来龙去脉，并用视频作者的实测数据，把异常与 <code>std::expected</code> 的真实开销摆在一起对比。</p>
+<p>前言：这是 B 站《C++ 拆解室》两期节目的合并拆解报告。EP15《为什么 Google 不用 C++ 异常？》回答&quot;异常为什么被大厂禁用&quot;——答案要回到 1990 年定下的四条规矩：<strong>终止而非恢复、零开销查表、只处理同步错误、放弃编译期检查</strong>；EP16《有了异常，C++ 为什么还要 std::expected》回答&quot;那用什么替代&quot;——<code>std::expected</code> 从 2012 年的一张幻灯片走到 C++23，走了十一年，还丢了一半设计。</p>
 </blockquote>
 <blockquote>
-<p>视频地址：<a target="_blank" rel="noopener" href="https://www.bilibili.com/video/BV16mkazUEJR/">https://www.bilibili.com/video/BV16mkazUEJR/</a>　｜　时长 24:07　｜　整理于 2026-12-07</p>
+<p>视频：EP15 <a target="_blank" rel="noopener" href="https://www.bilibili.com/video/BV16mkazUEJR/">https://www.bilibili.com/video/BV16mkazUEJR/</a>（24:07）　｜　EP16 <a target="_blank" rel="noopener" href="https://www.bilibili.com/video/BV1UqkozaEHA/">https://www.bilibili.com/video/BV1UqkozaEHA/</a>（26:37）　｜　整理于 2026-12-10</p>
 </blockquote>
 <span id="more"></span>
 <h2 id="0-文档信息"><a class="markdownIt-Anchor" href="#0-文档信息"></a> 0. 文档信息</h2>
@@ -280,11 +280,15 @@
 <tbody>
 <tr>
 <td>视频标题</td>
-<td>为什么 Google 不用 C++ 异常？【C++拆解室 EP15】</td>
+<td>EP15：为什么 Google 不用 C++ 异常？</td>
+</tr>
+<tr>
+<td>姊妹篇</td>
+<td>EP16：有了异常，C++ 为什么还要 std::expected</td>
 </tr>
 <tr>
 <td>视频地址</td>
-<td><a target="_blank" rel="noopener" href="https://www.bilibili.com/video/BV16mkazUEJR/">https://www.bilibili.com/video/BV16mkazUEJR/</a></td>
+<td>EP15 <a target="_blank" rel="noopener" href="https://www.bilibili.com/video/BV16mkazUEJR/">https://www.bilibili.com/video/BV16mkazUEJR/</a> ；EP16 <a target="_blank" rel="noopener" href="https://www.bilibili.com/video/BV1UqkozaEHA/">https://www.bilibili.com/video/BV1UqkozaEHA/</a></td>
 </tr>
 <tr>
 <td>UP 主</td>
@@ -292,26 +296,26 @@
 </tr>
 <tr>
 <td>所属系列</td>
-<td>C++拆解室（EP15）</td>
+<td>C++拆解室（EP15 / EP16）</td>
 </tr>
 <tr>
 <td>视频时长</td>
-<td>约 24 分 07 秒</td>
+<td>EP15 约 24:07；EP16 约 26:37</td>
 </tr>
 <tr>
 <td>发布日期</td>
-<td>2026 年 12 月 5 日</td>
+<td>EP15 2026-12-05；EP16 2026-12-08</td>
 </tr>
 <tr>
 <td>本文性质</td>
-<td>基于视频口述内容的整理、归纳与评述；文中实测数据均为视频作者在其本机环境下的测量结果</td>
+<td>基于两期视频口述内容的整理、归纳与评述；文中实测数据均为视频作者在其本机环境下的测量结果</td>
 </tr>
 </tbody>
 </table>
-<p><strong>阅读提示</strong>：视频为中文口述并夹杂大量英文专有名词，本文所有时间、提案编号与人名均按上下文对语音转写中的同音误差做了校正（对照表见第 12 节）；少数背景信息（如 Google 规范原文、提案作者）已依据公开资料核对。</p>
+<p><strong>阅读提示</strong>：视频为中文口述并夹杂大量英文专有名词，本文所有时间、提案编号与人名均按上下文对语音转写中的同音误差做了校正（对照表见第 13 节）；少数背景信息（如 Google 规范原文、提案作者）已依据公开资料核对。</p>
 <hr />
 <h2 id="1-一页速览"><a class="markdownIt-Anchor" href="#1-一页速览"></a> 1. 一页速览</h2>
-<p><strong>核心问题</strong>：一个已经进入 C++ 三十多年的核心语言特性，为什么今天仍被 Google、LLVM 等大型项目明令禁用？</p>
+<p><strong>核心问题</strong>：一个进入 C++ 三十多年的核心特性，为什么仍被 Google、LLVM 明令禁用；而既然已经有了异常，为什么还要再造一个 <code>std::expected</code>？</p>
 <p><strong>核心结论</strong>：</p>
 <ol>
 <li><strong>争议的根子在 1990 年</strong>。C++ 异常的四条底层规矩——终止而非恢复、零开销、只处理同步错误、放弃编译期检查——都是在 1990 年前后一次性定下的，此后三十多年没有根本性改动。</li>
@@ -319,6 +323,9 @@
 <li><strong>真正的痛点不是性能，而是契约</strong>。1994 年 Tom Cargill 指出：返回值把&quot;哪里会提前退出&quot;写在代码上，异常把它藏了起来；一次可能抛出的调用，就可能留下只改了一半的对象。</li>
 <li><strong>大厂禁用是工程实用主义，不是教条</strong>。LLVM 是为了控制代码体积；Google 主要是因为海量存量代码从未按异常安全编写，改造代价远大于收益，并明确写下&quot;如果一切从头开始，结论可能不一样&quot;。</li>
 <li><strong>今天的答案已经收敛</strong>：高频、可预期的失败走 <code>std::expected</code> / 错误码；罕见且跨越多层调用的错误留给异常；程序状态被破坏（bug）则直接终止并保留现场。</li>
+<li><strong><code>std::expected</code> 一开始并不是异常的替代品</strong>。2012 年它被提出时，装的就是&quot;本来要抛出的那个异常&quot;，目的是让异常可以晚一点抛；2014 年的 N4015 才把错误类型变成模板参数，从而能直接装错误码。</li>
+<li><strong>它标准化花了十一年，还丢了一半设计</strong>。<code>bind</code> / <code>do</code> 表达式那一半被拆出去后再没进标准，C++23 靠 <code>and_then</code> / <code>transform</code> 补回了一部分，代价是 lambda 仍然存在。</li>
+<li><strong>两个坑要记住</strong>：<code>operator*</code> 不检查，对装着错误的 <code>expected</code> 解引用是未定义行为；忽略返回值不会报错，错误会静默丢失（标准不强制 <code>[[nodiscard]]</code>）。</li>
 </ol>
 <p>一句话总结视频的立场：<strong>异常不是&quot;快不快&quot;的问题，而是&quot;这一层代码有没有能力对上面所有调用者负责&quot;的问题。</strong></p>
 <hr />
@@ -627,7 +634,184 @@
 <p>遇到这两种场景，要么还是抛异常，要么就得让对象先构造出来、再额外提供状态检查（如 <code>Init()</code> / <code>empty()</code> / <code>has_value()</code>）。</p>
 <p>2018 年 Herb Sutter 提过一份 <strong>P0709（Zero-overhead deterministic exceptions）</strong>，想把异常和返回值合二为一：函数标上 <code>throws</code>，像 Swift 那样把错误值当返回值传，不用查表。2019 年 Kona 会议上，绝大多数人认同问题确实存在，支持继续研究的占多数，但也有 <strong>9 票反对</strong>。这份提案之后没有再更新，也没有进入标准。</p>
 <hr />
-<h2 id="9-为什么大厂仍然禁用"><a class="markdownIt-Anchor" href="#9-为什么大厂仍然禁用"></a> 9. 为什么大厂仍然禁用</h2>
+<h2 id="9-下篇stdexpected-的二十年ep16"><a class="markdownIt-Anchor" href="#9-下篇stdexpected-的二十年ep16"></a> 9. 下篇：<code>std::expected</code> 的二十年（EP16）</h2>
+<p>上一期结尾留下一句话：<strong>高频、离得近的错误，适合直接当作返回值交回去</strong>。这一期讲的就是这个想法在 C++ 里的落地形式——<code>std::expected</code>。它从一张演讲幻灯片走到 C++23 用了十一年，途中被拆掉过一半，又补回来一部分。</p>
+<h3 id="91-起点2012-年-facebook-的一次解析"><a class="markdownIt-Anchor" href="#91-起点2012-年-facebook-的一次解析"></a> 9.1 起点：2012 年 Facebook 的一次解析</h3>
+<p>2012 年，Facebook 在解析一批数据：有的字段能读成整数就当整数处理，读不成就按文字处理。他们的写法是<strong>先按整数读，失败就抛异常，在 <code>catch</code> 里改按文字读</strong>。</p>
+<p>Andrei Alexandrescu 后来在演讲里说，这样写会慢约 50 倍，文件大一点就根本没法用。他给出的替代品就是一个叫 <code>Expected</code> 的类型：</p>
+<ul>
+<li>函数不抛异常，而是把异常<strong>交回去</strong>；</li>
+<li>里面要么装着算出来的值，要么装着本来要抛出的那个异常（用标准库的异常指针保存）；</li>
+<li>因为异常被装进了返回值，它可以先放着、放进数组、带到别的线程，以后再抛。</li>
+</ul>
+<p>取值有两种办法：先调 <code>value()</code> 检查，像处理错误码那样分两种情况；或者直接调 <code>get()</code>，里面装的是异常就把它抛出来。他自己也承认，后者等于又回到了异常风格。</p>
+<blockquote>
+<p>想知道里面装的是哪一种异常更麻烦：异常指针从外面看不出类型，只能复制或重新抛出。所以 <code>expected</code> 上的查询函数内部是&quot;重新抛出 + <code>catch</code>&quot;，接住了才说明是这一种。台下有人问这是不是非常慢，他回答：确实非常慢。</p>
+</blockquote>
+<p>所以他一开始就把定位说清楚了：<strong>它装的不是&quot;结果的替代品&quot;，而是异常本身，只是让异常可以晚一点再抛。</strong></p>
+<p>同场他还比较了两个邻居：Haskell 的 <code>Maybe</code>（要么有值要么什么都没有，但说不出为什么没有），以及 C++11 的 <code>future</code>（同样装值或异常，但为线程间通信设计，免不了加锁）。台下的 Herb Sutter 说他测过，直接用 <code>promise</code> / <code>future</code> 的开销大约是幻灯片上这个 <code>expected</code> 的十倍。</p>
+<h3 id="92-从幻灯片到-boostn4015-与-bind"><a class="markdownIt-Anchor" href="#92-从幻灯片到-boostn4015-与-bind"></a> 9.2 从幻灯片到 Boost：N4015 与 bind</h3>
+<p>2013 年 4 月，学生 Pierre Talbot 在 Boost 邮件列表里说，他前一天看了这个视频，想用暑假把它做成 Boost 的一个库。理由很具体：他两年前写过一个校验 ISBN 之类带校验位号码的库，失败原因有很多种，可函数出错时要么抛异常，要么返回一个空的 <code>optional</code>——空值说不出哪里不对。</p>
+<p>他申请 GSoC 没有入选，但还是开了仓库。后来 Boost.Thread 的作者之一 Vicente Botet 成了主要提交者。</p>
+<p>2014 年 5 月，两人提交了 <strong>N4015</strong>。与演讲里的版本相比有一处关键改动：<strong>错误类型变成模板参数</strong>——默认仍是异常指针，但也可以换成标准库的错误码，拿出来直接比较就行，不必再抛一次。</p>
+<p>N4015 用除法举了个例子：一个安全的除法函数（除数是零就算出错），再用它写 <code>f = i/k + j/k</code>。三步：两次除法、一次加法。</p>
+<ul>
+<li>用异常：<code>f</code> 里只有一行。<code>k</code> 是零时第一次除法就抛出，后两步不执行，错误直接传给调用者——<strong>&quot;跳过后续步骤&quot;和&quot;错误往上传递&quot;这两件事，代码里都不用写</strong>。</li>
+<li>用 <code>expected</code>：除法不再抛，而是把错误码放进返回值。于是 <code>f</code> 里每做完一步就要判断一次，出错就把错误交回去。提案自己也承认，这样的可读性和 C 语言的错误码差不多。</li>
+</ul>
+<p>两个 <code>if</code> 做的是同一件事：前一步出错就原样交出去、后面的不做；前一步有值就把值交给下一步。于是提案给 <code>expected</code> 加了一个成员函数 <strong><code>bind</code></strong>：把下一步要做的事传给它，前一步出错就不执行。</p>
+<p>代价是每一步都要包成一个 lambda，两步就套两层。提案承认：判断错误的代码消失了，但 <strong>lambda 成了新的噪音</strong>。</p>
+<p><code>bind</code> 不是 N4015 想出来的，它来自 Haskell。纯函数语言里没有异常，出错只能放进返回值，所以一直处在&quot;每一步跟一个 <code>if</code>&quot;的处境；1992 年 Philip Wadler 在一篇论文里用 <code>bind</code> 解决了这个问题，论文里还写了一句：<strong>如果用的是有异常的语言，这些改动都不需要。</strong></p>
+<p>C++ 恰恰是有异常的语言——所以 <code>expected</code> 把错误放回返回值之后，又走回了 Haskell 站过的位置。</p>
+<p>提案还借了两样东西：Haskell 的 <code>Either</code>（两种类型里选一种，习惯上 <code>Left</code> 装错误、<code>Right</code> 装结果），补上了 <code>Maybe</code> 说不出原因的那块短板；以及 1996 年加入 Haskell 的 <code>do</code> 语法（一行写一步，编译器翻译成一层层 <code>bind</code>）。N4015 设想了一种 <code>do</code> 表达式，写出来三行就够，但当时标准里没有，只能让用户自己定义宏；也提到可以像正在讨论的 <code>await</code> 那样加一个 <code>expected</code> 关键字。</p>
+<h3 id="93-委员会的八年"><a class="markdownIt-Anchor" href="#93-委员会的八年"></a> 9.3 委员会的八年</h3>
+<table>
+<thead>
+<tr>
+<th>时间</th>
+<th>发生了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2014-06</td>
+<td>库演进小组第一次讨论 N4015，没讨论完，只定下一件事：模板参数顺序反过来，<strong>值在前、错误在后</strong></td>
+</tr>
+<tr>
+<td>2014-10</td>
+<td>记录里加了一句——在语言与库两个小组把错误处理谈清楚之前，这类提案不能通过；此后近两年没有新版本</td>
+</tr>
+<tr>
+<td>2016-05</td>
+<td>换编号为 <strong>P0323</strong> 重新提交，<code>bind</code> 与 <code>do</code> 表达式都还在</td>
+</tr>
+<tr>
+<td>2016-06</td>
+<td>芬兰奥卢会议：要求<strong>拆成两份</strong>，<code>expected</code> 只留简单类型，<code>bind</code> 那套通用接口另写提案</td>
+</tr>
+<tr>
+<td>2016-10</td>
+<td>新版删掉全部 <code>bind</code> 成员，标题里的 “monad” 也去掉了</td>
+</tr>
+<tr>
+<td>2017-10</td>
+<td>Sy Brand 发布单头文件的 <strong><code>tl::expected</code></strong>，另加 <code>and_then</code>（做的正是 <code>bind</code> 的事），后来成为用得最多的实现</td>
+</tr>
+<tr>
+<td>2019</td>
+<td>第八版里嵌了一段计时程序，实时显示&quot;从第一次提交到现在过去了多久&quot;；旁边写着：库工作组一次也没有审过</td>
+</tr>
+<tr>
+<td>2021-04</td>
+<td>演进小组认为再走技术规范也拿不到新东西，投票决定<strong>直接进标准</strong></td>
+</tr>
+<tr>
+<td>2022-02</td>
+<td>全体会议以 <strong>59 票赞成、1 票反对、11 票弃权</strong>通过，进入 C++23 草案</td>
+</tr>
+</tbody>
+</table>
+<p>中间还有一份关键文件。2015 年 Lawrence Crowl 回答了一个委员会迟迟不敢定的问题：<strong>什么时候该抛异常、什么时候该返回 <code>expected</code>？</strong></p>
+<p>例子是读文件：读系统文件，读不到本来就罕见、调用者多半也处理不了，适合抛异常；读用户配置文件，经常就是不存在、调用者马上就能换成默认配置，适合返回值。<strong>可这是同一个读文件的函数</strong>——失败常不常见、能不能当场处理，只有调用者知道。</p>
+<p>结论是把选择权留给调用者，而 <code>expected</code> 正好能做到：函数只管返回，调用者要么先检查，要么直接 <code>value()</code> 取值（装着错误就抛）。这份文件之后，提案才在 2016 年重新提交。</p>
+<p><strong>最终进来的只有类型本身，没有 <code>bind</code>。</strong></p>
+<h3 id="94-回到标准and_then-与-transform"><a class="markdownIt-Anchor" href="#94-回到标准and_then-与-transform"></a> 9.4 回到标准：<code>and_then</code> 与 <code>transform</code></h3>
+<p>C++23 定稿前，<code>bind</code> 还是回来了，但走的是 <code>optional</code> 那条路：Sy Brand 给 <code>tl::optional</code> 写过同样风格的 <code>and_then</code>，这份提案先被 <code>optional</code> 采纳（2021 年 10 月，比 <code>expected</code> 进标准还早四个月）。于是标准里的 <code>optional</code> 有 <code>and_then</code>，<code>expected</code> 却没有。</p>
+<p>2021 年 12 月，Jeff Garland 提交 <strong>P2505</strong> 补上同样的函数，理由是<strong>设计上的不一致，应当当成缺陷在 C++23 定稿前修掉</strong>；2022 年 11 月 Kona 会议通过。</p>
+<p>区别只有一处——<strong>算完以后还要不要再装一层</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>函数</th>
+<th>你的 lambda 返回什么</th>
+<th>它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>transform</code></td>
+<td>普通值（如 <code>int</code>）</td>
+<td>把结果<strong>重新装进</strong> <code>expected</code></td>
+</tr>
+<tr>
+<td><code>and_then</code></td>
+<td>本身就是一个 <code>expected</code></td>
+<td><strong>不再装</strong>，直接把那个 <code>expected</code> 当结果</td>
+</tr>
+</tbody>
+</table>
+<p>所以在 <code>f</code> 里：带除法的两层用 <code>and_then</code>（除法的结果本身就是 <code>expected</code>，再装就套娃了），只做加法的那层用 <code>transform</code>（加法得到整数，需要装回去）。</p>
+<p>名字换了，<strong>lambda 还在</strong>；而且 <code>and_then</code> 是 <code>expected</code> 自己的成员函数，<code>optional</code> 有它自己的一套——2016 年想要的那套通用接口并没有出现。</p>
+<p>十二年过去，标准里仍然没有 <code>do</code> 表达式，也没有那个 <code>expected</code> 关键字。工程里的做法还是 N4015 说的那样：<strong>自己定义宏</strong>。Boost.Outcome 有一个，Google 在 2026 年 5 月也加了一个。想把这个宏变成语言语法，目前走得最远的是 Barry Revzin 的 <strong>P2561</strong>：Rust 2016 年就有了写在表达式后面的 <code>?</code>，出错直接返回；C++ 不能照搬，因为 <code>?</code> 后面再跟一个 <code>*</code> 会让同一串代码有两种读法，所以提案用的是 <code>try</code> 加 <code>?</code> 的组合。语言演进小组两次投票都鼓励继续做，2026 年 9 月的第三版还在等讨论。</p>
+<h3 id="95-两个设计细节星号以及丢错"><a class="markdownIt-Anchor" href="#95-两个设计细节星号以及丢错"></a> 9.5 两个设计细节：星号，以及丢错</h3>
+<p><strong>第一，<code>operator*</code> 不检查。</strong> 标准规定，对装着错误的 <code>expected</code> 解引用是未定义行为。视频做了实测：值和错误都是整数时，装着错误码 42 的 <code>expected</code> 解引用读出来就是 42；把值的类型换成 <code>string</code> 之后，GCC 编译的程序直接崩溃，Clang 编译的程序读出来一个 <code>*</code>——因为 42 正好是星号的字符编码。</p>
+<p>2018 年的提案自己也问过&quot;这会不会是一个坑&quot;，最终版本保留了 <code>operator*</code>，理由是直观的接口带来的好处超过可能造成混淆的代价。指针和 <code>optional</code> 的 <code>operator*</code> 同样不检查，所以&quot;先判断有值、再解引用&quot;时，第二次检查被视为多余。</p>
+<p>顺带一提，<code>value()</code> 走的是另一条路：装着错误时抛 <code>bad_expected_access&lt;E&gt;</code>，异常里带着那个错误——这其实就是 2012 年 <code>get()</code> 的意思。</p>
+<p><strong>第二，返回值可以不理。</strong> 这是它和异常最大的差别：</p>
+<ul>
+<li>异常抛出来没人接，程序会终止；</li>
+<li><code>expected</code> 返回了没人接，<strong>什么也不会发生，错误就这样丢了</strong>。</li>
+</ul>
+<p>标准没有强制 <code>expected</code> 标 <code>[[nodiscard]]</code>，留给各家标准库决定。同样一行忘了接返回值的代码，GCC 16 会给警告，Clang + libc++ 没有任何提示。</p>
+<p>C++26 补了一半：标准库的<strong>加固模式</strong>打开后，对装着错误的 <code>expected</code> 解引用会当场终止；不开仍然是未定义行为。</p>
+<h3 id="96-生态大厂为什么还在用自己的"><a class="markdownIt-Anchor" href="#96-生态大厂为什么还在用自己的"></a> 9.6 生态：大厂为什么还在用自己的</h3>
+<p><code>expected</code> 2023 年 3 月进标准，三家标准库都提供了。但到今天，很多大项目用的仍不是标准库那一个：</p>
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th>自己的实现</th>
+<th>与标准的差异</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chromium</td>
+<td><code>base::expected</code></td>
+<td>解引用错误、<code>value()</code> 都直接终止（不开异常）；规范暂不允许用 <code>std::expected</code>，理由是与其重复</td>
+</tr>
+<tr>
+<td>Android</td>
+<td>自研头文件</td>
+<td>等平台升到 C++23 再换，到现在还没换</td>
+</tr>
+<tr>
+<td>LLVM</td>
+<td><code>llvm::Expected</code>（2016 年起，要求 C++17）</td>
+<td>比 <code>[[nodiscard]]</code> 更严：断言构建里，对象销毁时若从未被检查过，程序直接终止</td>
+</tr>
+<tr>
+<td>Firefox</td>
+<td><code>Result</code> + <code>MOZ_TRY</code> 宏</td>
+<td>宏能写在表达式中间，靠的是 GCC / Clang 的扩展语法，标准 C++ 没有</td>
+</tr>
+<tr>
+<td>Ladybird</td>
+<td><code>ErrorOr</code> + <code>TRY</code> 宏</td>
+<td>同上</td>
+</tr>
+<tr>
+<td>WebKit</td>
+<td>自研 <code>expected</code>（2016 年起）</td>
+<td>2026 年 8 月全量换成标准库版并删掉自研头文件；换的时候发现标准版更严，得先给自己两个智能指针的移动构造标上 <code>noexcept</code>，否则很多 <code>expected</code> 不能赋值</td>
+</tr>
+<tr>
+<td>Bitcoin Core</td>
+<td>2025 年 12 月加的自研精简版</td>
+<td>注释里写明它是标准库 <code>expected</code> 的缩小版</td>
+</tr>
+</tbody>
+</table>
+<p>这些自研版本和标准库不完全一样，不一样的地方正好是前面讲的那几处：解引用、没检查就销毁、以及那个标准里没有的 <code>?</code>。</p>
+<h3 id="97-实践评价它没有取代异常"><a class="markdownIt-Anchor" href="#97-实践评价它没有取代异常"></a> 9.7 实践评价：它没有取代异常</h3>
+<ul>
+<li>一位长期在高校带学生做单片机开发的讲师，先把自己全部库改成 <code>expected</code>，用了两年半又改回异常。他在 CppCon 2024 上说：学生们讨厌到处写 <code>if</code>，有人开始把返回值强制转成 <code>void</code>，错误就被直接丢掉了。他还测了代码大小：ARM 单片机上，每检查一次 <code>expected</code> 至少多出 6 个字节，检查点超过 500 处之后，整个程序比用异常的版本还大。</li>
+<li>第二年他也给了另一面的数字：真的出错时，GCC 的异常把错误送到处理点的开销，比直接返回慢一百多倍。</li>
+<li>Bjarne Stroustrup 在 2024 年的一份文件里谈到 <code>expected</code>：他见过有人把它说成&quot;比异常更有原则、也更高效的替代品&quot;，但他只谈效率——返回值从一个变成两个，每次调用之后还要多做一次判断；如果到处都这样写，这些开销就分散在程序的各个地方，代码也更啰嗦。</li>
+</ul>
+<p>所以结论和上一期一致：<strong><code>expected</code> 进了标准，并没有取代异常。</strong> 到底用哪一个，还是要看这个错误是少见还是常见——而这一点，只有调用的人才知道。</p>
+<hr />
+<h2 id="10-为什么大厂仍然禁用"><a class="markdownIt-Anchor" href="#10-为什么大厂仍然禁用"></a> 10. 为什么大厂仍然禁用</h2>
 <p>视频给两家做了区分：</p>
 <table>
 <thead>
@@ -656,7 +840,7 @@
 </blockquote>
 <p>这句话是理解整期视频的钥匙：<strong>禁用的不是&quot;异常&quot;这个语言特性，而是&quot;在一份没有异常安全契约的存量代码上启用异常&quot;这个工程决策。</strong></p>
 <hr />
-<h2 id="10-今天的工程结论一张决策表"><a class="markdownIt-Anchor" href="#10-今天的工程结论一张决策表"></a> 10. 今天的工程结论：一张决策表</h2>
+<h2 id="11-今天的工程结论一张决策表"><a class="markdownIt-Anchor" href="#11-今天的工程结论一张决策表"></a> 11. 今天的工程结论：一张决策表</h2>
 <p>视频最后回到 1990 年定下的规矩，指出后来的语言并不是全盘推翻：<strong>&quot;出错就终止当前流程、不回到原处&quot;这一点，Go、Rust、Swift 全都保留了下来。</strong> 真正改掉的是三处：</p>
 <ol>
 <li>把<strong>程序自己的 bug</strong> 和<strong>可以预料的失败</strong>分开（Rust 的 <code>Result</code> / <code>panic</code>，Go 的 <code>error</code> / <code>panic</code>，Midori 甚至规定遇到 bug 直接终止进程）；</li>
@@ -695,7 +879,7 @@
 <p><strong>用户输入不对、网络超时这种高频失败交给 <code>std::expected</code>；真正罕见、又隔着好几层的错误留给异常；程序状态被破坏说明是 bug，直接终止并留下现场。</strong></p>
 </blockquote>
 <hr />
-<h2 id="11-时间线"><a class="markdownIt-Anchor" href="#11-时间线"></a> 11. 时间线</h2>
+<h2 id="12-时间线"><a class="markdownIt-Anchor" href="#12-时间线"></a> 12. 时间线</h2>
 <table>
 <thead>
 <tr>
@@ -741,12 +925,24 @@
 <td>C++11 引入 <code>noexcept</code>、<code>move_if_noexcept</code>；弃用动态异常说明</td>
 </tr>
 <tr>
+<td>2012</td>
+<td>Alexandrescu 在演讲里提出 <code>Expected</code>（只写在幻灯片上）；Facebook 的解析代码是动机</td>
+</tr>
+<tr>
+<td>2014</td>
+<td>Talbot 与 Botet 提交 N4015：错误类型改为模板参数，引入 <code>bind</code></td>
+</tr>
+<tr>
+<td>2016</td>
+<td>换号 P0323；奥卢会议决定拆成&quot;类型&quot;与&quot;通用接口&quot;两份，<code>bind</code> 被删</td>
+</tr>
+<tr>
 <td>2017</td>
-<td>C++17 删除动态异常说明，<code>noexcept</code> 成为函数类型的一部分</td>
+<td>C++17 删除动态异常说明，<code>noexcept</code> 成为函数类型的一部分；<code>tl::expected</code> 发布；P0650 想定义通用 monad 概念</td>
 </tr>
 <tr>
 <td>2018</td>
-<td>Herb Sutter 提出 P0709（零开销确定性异常）</td>
+<td>Herb Sutter 提出 P0709（零开销确定性异常）；P0650 第三版后停更</td>
 </tr>
 <tr>
 <td>2019</td>
@@ -757,18 +953,30 @@
 <td>C++20 删除 <code>throw()</code></td>
 </tr>
 <tr>
+<td>2021</td>
+<td>演进小组决定跳过 TS 直接进标准；<code>optional</code> 的 <code>and_then</code> 先通过</td>
+</tr>
+<tr>
 <td>2022</td>
-<td>Thomas Neumann 的 P2544 揭示多线程抛异常的全局锁问题；glibc 2.35 加入无锁查找</td>
+<td><code>std::expected</code> 以 59:1:11 通过；Kona 通过 P2505 补上 <code>and_then</code> / <code>transform</code>；P2544 揭示多线程抛异常的全局锁问题；glibc 2.35 加入无锁查找</td>
 </tr>
 <tr>
 <td>2023</td>
-<td>C++23 引入 <code>std::expected</code></td>
+<td>C++23 发布，三家标准库提供 <code>std::expected</code></td>
+</tr>
+<tr>
+<td>2025</td>
+<td>Bitcoin Core 加入自研精简版 <code>expected</code></td>
+</tr>
+<tr>
+<td>2026</td>
+<td>WebKit 切到标准库版本；C++26 加固模式让解引用错误终止；P2561（<code>try</code> + <code>?</code>）仍在讨论</td>
 </tr>
 </tbody>
 </table>
 <hr />
-<h2 id="12-术语校正与延伸阅读"><a class="markdownIt-Anchor" href="#12-术语校正与延伸阅读"></a> 12. 术语校正与延伸阅读</h2>
-<h3 id="121-语音转写中的名词校正"><a class="markdownIt-Anchor" href="#121-语音转写中的名词校正"></a> 12.1 语音转写中的名词校正</h3>
+<h2 id="13-术语校正与延伸阅读"><a class="markdownIt-Anchor" href="#13-术语校正与延伸阅读"></a> 13. 术语校正与延伸阅读</h2>
+<h3 id="131-语音转写中的名词校正"><a class="markdownIt-Anchor" href="#131-语音转写中的名词校正"></a> 13.1 语音转写中的名词校正</h3>
 <p>视频为中文口述，其中夹杂大量英文专有名词。整理时按上下文做了如下校正，供对照：</p>
 <table>
 <thead>
@@ -847,12 +1055,72 @@
 <td>P0709 / P2544</td>
 </tr>
 <tr>
-<td>克隆会议</td>
-<td>Kona 会议</td>
+<td>克隆会议 / 科纳会议</td>
+<td>Kona 会议；奥卢（Oulu）会议</td>
+</tr>
+<tr>
+<td>alexam rescue / alexand jessica</td>
+<td>Andrei Alexandrescu</td>
+</tr>
+<tr>
+<td>botet / vientable title</td>
+<td>Vicente Botet</td>
+</tr>
+<tr>
+<td>basstan</td>
+<td>JF Bastien</td>
+</tr>
+<tr>
+<td>haskgoal / hascgo / haselal / high scally</td>
+<td>Haskell</td>
+</tr>
+<tr>
+<td>marnad / monnt / mona / minet</td>
+<td>monad（单子）</td>
+</tr>
+<tr>
+<td>cybrand / sigh brand / cybrant</td>
+<td>Sy Brand</td>
+</tr>
+<tr>
+<td>jeff garland</td>
+<td>Jeff Garland</td>
+</tr>
+<tr>
+<td>luris crown / crau</td>
+<td>Lawrence Crowl</td>
+</tr>
+<tr>
+<td>barry rebson</td>
+<td>Barry Revzin</td>
+</tr>
+<tr>
+<td>n 四零一五 / p 零三二三 / p 二五零五 / p 二五六一</td>
+<td>N4015 / P0323 / P2505 / P2561</td>
+</tr>
+<tr>
+<td>notice card / notice scarard</td>
+<td><code>[[nodiscard]]</code></td>
+</tr>
+<tr>
+<td>promium</td>
+<td>Chromium</td>
+</tr>
+<tr>
+<td>bitcoen</td>
+<td>Bitcoin Core</td>
+</tr>
+<tr>
+<td>web kit / lady berer</td>
+<td>WebKit / Ladybird</td>
+</tr>
+<tr>
+<td>m o c try / 穿红</td>
+<td><code>MOZ_TRY</code> / <code>TRY</code> 宏</td>
 </tr>
 </tbody>
 </table>
-<h3 id="122-延伸阅读"><a class="markdownIt-Anchor" href="#122-延伸阅读"></a> 12.2 延伸阅读</h3>
+<h3 id="132-延伸阅读"><a class="markdownIt-Anchor" href="#132-延伸阅读"></a> 13.2 延伸阅读</h3>
 <ul>
 <li>Google C++ Style Guide — Exceptions：<a target="_blank" rel="noopener" href="https://google.github.io/styleguide/cppguide.html#Exceptions">https://google.github.io/styleguide/cppguide.html#Exceptions</a></li>
 <li>LLVM Coding Standards（异常与 RTTI 关闭说明）：<a target="_blank" rel="noopener" href="https://llvm.org/docs/CodingStandards.html">https://llvm.org/docs/CodingStandards.html</a></li>
@@ -860,11 +1128,16 @@
 <li>P2544R0《C++ exceptions are becoming more and more problematic》：<a target="_blank" rel="noopener" href="https://wg21.link/p2544">https://wg21.link/p2544</a></li>
 <li>N3051《Deprecating Exception Specifications》：<a target="_blank" rel="noopener" href="https://wg21.link/n3051">https://wg21.link/n3051</a></li>
 <li>Itanium C++ ABI（异常处理与展开）：<a target="_blank" rel="noopener" href="https://itanium-cxx-abi.github.io/cxx-abi/abi-eh.html">https://itanium-cxx-abi.github.io/cxx-abi/abi-eh.html</a></li>
+<li>EP16 视频：<a target="_blank" rel="noopener" href="https://www.bilibili.com/video/BV1UqkozaEHA/">https://www.bilibili.com/video/BV1UqkozaEHA/</a></li>
+<li>P0323R12《std::expected》：<a target="_blank" rel="noopener" href="https://wg21.link/p0323">https://wg21.link/p0323</a></li>
+<li>P2505R5《Monadic Functions for std::expected》：<a target="_blank" rel="noopener" href="https://wg21.link/p2505">https://wg21.link/p2505</a></li>
+<li><code>tl::expected</code>（Sy Brand 实现）：<a target="_blank" rel="noopener" href="https://github.com/TartanLlama/expected">https://github.com/TartanLlama/expected</a></li>
+<li>C++ 标准草案 <code>expected</code> 一节：<a target="_blank" rel="noopener" href="https://eel.is/c++draft/expected">https://eel.is/c++draft/expected</a></li>
 <li>Tom Cargill,《Exception Handling: A False Sense of Security》, C++ Report, 1994</li>
 <li>Dave Abrahams,《Exception-Safety in Generic Components》</li>
 </ul>
 <hr />
-<h2 id="13-结语"><a class="markdownIt-Anchor" href="#13-结语"></a> 13. 结语</h2>
+<h2 id="14-结语"><a class="markdownIt-Anchor" href="#14-结语"></a> 14. 结语</h2>
 <p>这期视频最有价值的地方，不是给出&quot;该不该用异常&quot;的站队答案，而是把<strong>一个语言特性还原成一串具体的工程权衡</strong>：</p>
 <ul>
 <li>1990 年选择终止而非恢复，是因为恢复会把异常变成&quot;绕来绕去的协程&quot;；</li>
@@ -876,6 +1149,9 @@
 <blockquote>
 <p>而 Google 那句&quot;如果一切从头开始，结论可能就不一样&quot;，恰恰说明：<strong>被禁用的从来不是异常本身，而是它与既有代码之间的那份缺失的契约。</strong></p>
 </blockquote>
+<p>两期连起来看，其实是同一个问题的两面：<strong>异常把错误从返回值里拿走，<code>expected</code> 又把它放回去。</strong> 前者买到了&quot;跨层传播不用写代码&quot;，代价是隐藏的出口与抛出的开销；后者买到了&quot;错误显式可见&quot;，代价是每一层都要写判断、以及可能被悄悄忽略。</p>
+<p>还有一个很像隐喻的细节：<code>expected</code> 的提案在 2019 年那一版里嵌了一个计时器，实时显示&quot;从第一次提交到现在过去了多久&quot;。十一年后它进了标准，但当初设想的一半（<code>bind</code>、<code>do</code> 表达式）没有进来——<strong>语言演进本身就是一场关于取舍的长期谈判。</strong></p>
+<p>而 C++ 这十几年做的，不是二选一，而是把两种工具都摆到台面上，然后说：<strong>用哪个，取决于这个错误有多常见——而这件事只有调用者知道。</strong></p>
 
     </div>
 
@@ -901,8 +1177,8 @@
       <footer class="post-footer">
           
           <div class="post-tags">
-              <a href="/tags/CS/" rel="tag"><i class="fa fa-tag"></i> CS</a>
               <a href="/tags/C/" rel="tag"><i class="fa fa-tag"></i> C++</a>
+              <a href="/tags/CS/" rel="tag"><i class="fa fa-tag"></i> CS</a>
               <a href="/tags/%E5%BC%82%E5%B8%B8%E5%A4%84%E7%90%86/" rel="tag"><i class="fa fa-tag"></i> 异常处理</a>
           </div>
 
@@ -977,7 +1253,7 @@
 
       <!--noindex-->
       <div class="post-toc-wrap sidebar-panel">
-          <div class="post-toc motion-element"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#0-%E6%96%87%E6%A1%A3%E4%BF%A1%E6%81%AF"><span class="nav-number">1.</span> <span class="nav-text"> 0. 文档信息</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#1-%E4%B8%80%E9%A1%B5%E9%80%9F%E8%A7%88"><span class="nav-number">2.</span> <span class="nav-text"> 1. 一页速览</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#2-%E5%BC%95%E5%AD%90%E4%B8%A4%E4%B8%AA%E7%A6%81%E7%94%A8%E5%BC%82%E5%B8%B8%E7%9A%84%E5%A4%A7%E5%8E%82%E7%90%86%E7%94%B1%E5%B9%B6%E4%B8%8D%E7%9B%B8%E5%90%8C"><span class="nav-number">3.</span> <span class="nav-text"> 2. 引子：两个&quot;禁用异常&quot;的大厂，理由并不相同</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#3-%E5%89%8D%E5%8F%B2%E6%B2%A1%E6%9C%89%E5%BC%82%E5%B8%B8%E6%97%B6c-%E8%AF%AD%E8%A8%80%E6%80%8E%E4%B9%88%E5%A4%84%E7%90%86%E9%94%99%E8%AF%AF"><span class="nav-number">4.</span> <span class="nav-text"> 3. 前史：没有异常时，C 语言怎么处理错误</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#4-1990%E5%9B%9B%E6%9D%A1%E6%B2%BF%E7%94%A8%E8%87%B3%E4%BB%8A%E7%9A%84%E5%BA%95%E5%B1%82%E8%A7%84%E7%9F%A9"><span class="nav-number">5.</span> <span class="nav-text"> 4. 1990：四条沿用至今的底层规矩</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#41-%E8%A7%84%E7%9F%A9%E4%B8%80%E7%BB%88%E6%AD%A2%E8%80%8C%E4%B8%8D%E6%98%AF%E6%81%A2%E5%A4%8D"><span class="nav-number">5.1.</span> <span class="nav-text"> 4.1 规矩一：终止，而不是恢复</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#42-%E8%A7%84%E7%9F%A9%E4%BA%8C%E9%9B%B6%E5%BC%80%E9%94%80%E8%A1%A8%E9%A9%B1%E5%8A%A8%E4%B8%8E%E4%B8%A4%E9%98%B6%E6%AE%B5%E5%B1%95%E5%BC%80"><span class="nav-number">5.2.</span> <span class="nav-text"> 4.2 规矩二：零开销——表驱动与两阶段展开</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#43-%E8%A7%84%E7%9F%A9%E4%B8%89%E5%8F%AA%E5%A4%84%E7%90%86%E7%A8%8B%E5%BA%8F%E8%87%AA%E5%B7%B1%E6%8A%9B%E5%87%BA%E7%9A%84%E9%94%99%E8%AF%AF"><span class="nav-number">5.3.</span> <span class="nav-text"> 4.3 规矩三：只处理&quot;程序自己抛出的&quot;错误</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#44-%E8%A7%84%E7%9F%A9%E5%9B%9B%E6%94%BE%E5%BC%83%E7%BC%96%E8%AF%91%E6%9C%9F%E6%A3%80%E6%9F%A5%E6%94%B9%E7%94%A8%E8%BF%90%E8%A1%8C%E6%97%B6%E6%A3%80%E6%9F%A5"><span class="nav-number">5.4.</span> <span class="nav-text"> 4.4 规矩四：放弃编译期检查，改用运行时检查</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#5-1994cargill-%E7%9A%84%E8%99%9A%E5%81%87%E5%AE%89%E5%85%A8%E6%84%9F"><span class="nav-number">6.</span> <span class="nav-text"> 5. 1994：Cargill 的&quot;虚假安全感&quot;</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#6-noexcept%E4%B8%BA%E7%A7%BB%E5%8A%A8%E8%AF%AD%E4%B9%89%E8%80%8C%E7%94%9F%E5%8D%B4%E5%B8%B8%E8%A2%AB%E8%AF%AF%E8%A7%A3"><span class="nav-number">7.</span> <span class="nav-text"> 6. noexcept：为移动语义而生，却常被误解</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#61-%E5%AE%83%E4%B8%8D%E6%98%AF%E7%94%A8%E6%9D%A5%E4%BF%AE%E8%A1%A5%E5%8A%A8%E6%80%81%E5%BC%82%E5%B8%B8%E8%AF%B4%E6%98%8E%E7%9A%84"><span class="nav-number">7.1.</span> <span class="nav-text"> 6.1 它不是用来修补动态异常说明的</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#62-%E5%88%AB%E6%8C%87%E6%9C%9B%E9%9D%A0%E7%9D%80-noexcept-%E6%8F%90%E5%8D%87%E5%87%BD%E6%95%B0%E6%9C%AC%E8%BA%AB%E7%9A%84%E9%80%9F%E5%BA%A6"><span class="nav-number">7.2.</span> <span class="nav-text"> 6.2 别指望靠着 noexcept 提升函数本身的速度</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#63-%E8%BF%9D%E5%8F%8D-noexcept-%E4%BC%9A%E5%8F%91%E7%94%9F%E4%BB%80%E4%B9%88"><span class="nav-number">7.3.</span> <span class="nav-text"> 6.3 违反 noexcept 会发生什么</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#7-%E5%BC%82%E5%B8%B8%E7%9A%84%E8%B4%A6%E5%8D%95%E4%B8%89%E7%AC%94%E4%BB%A3%E4%BB%B7"><span class="nav-number">8.</span> <span class="nav-text"> 7. 异常的账单：三笔代价</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#71-%E7%AC%AC%E4%B8%80%E7%AC%94%E6%8A%9B%E4%B8%80%E6%AC%A1%E5%BE%88%E8%B4%B5"><span class="nav-number">8.1.</span> <span class="nav-text"> 7.1 第一笔：抛一次很贵</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#72-%E7%AC%AC%E4%BA%8C%E7%AC%94%E5%A4%9A%E7%BA%BF%E7%A8%8B%E5%B9%B6%E5%8F%91%E6%8A%9B%E5%BC%82%E5%B8%B8%E4%BC%9A%E6%92%9E%E4%B8%8A%E4%B8%80%E6%8A%8A%E5%85%A8%E5%B1%80%E9%94%81"><span class="nav-number">8.2.</span> <span class="nav-text"> 7.2 第二笔：多线程并发抛异常会撞上一把全局锁</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#73-%E7%AC%AC%E4%B8%89%E7%AC%94%E4%BD%93%E7%A7%AF"><span class="nav-number">8.3.</span> <span class="nav-text"> 7.3 第三笔：体积</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#8-stdexpected%E6%8A%8A%E9%94%99%E8%AF%AF%E6%94%BE%E5%9B%9E%E7%B1%BB%E5%9E%8B%E9%87%8C"><span class="nav-number">9.</span> <span class="nav-text"> 8. std::expected：把错误放回类型里</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#81-%E4%B9%9D%E5%B1%82%E8%B0%83%E7%94%A8%E9%93%BE%E7%9A%84%E5%AE%9E%E6%B5%8B"><span class="nav-number">9.1.</span> <span class="nav-text"> 8.1 九层调用链的实测</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#82-%E5%BE%AE%E8%BD%AF-midori-%E7%9A%84%E5%8F%8D%E4%BE%8B"><span class="nav-number">9.2.</span> <span class="nav-text"> 8.2 微软 Midori 的反例</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#83-expected-%E5%81%9A%E4%B8%8D%E5%88%B0%E7%9A%84%E5%9C%B0%E6%96%B9"><span class="nav-number">9.3.</span> <span class="nav-text"> 8.3 expected 做不到的地方</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#9-%E4%B8%BA%E4%BB%80%E4%B9%88%E5%A4%A7%E5%8E%82%E4%BB%8D%E7%84%B6%E7%A6%81%E7%94%A8"><span class="nav-number">10.</span> <span class="nav-text"> 9. 为什么大厂仍然禁用</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#10-%E4%BB%8A%E5%A4%A9%E7%9A%84%E5%B7%A5%E7%A8%8B%E7%BB%93%E8%AE%BA%E4%B8%80%E5%BC%A0%E5%86%B3%E7%AD%96%E8%A1%A8"><span class="nav-number">11.</span> <span class="nav-text"> 10. 今天的工程结论：一张决策表</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#11-%E6%97%B6%E9%97%B4%E7%BA%BF"><span class="nav-number">12.</span> <span class="nav-text"> 11. 时间线</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#12-%E6%9C%AF%E8%AF%AD%E6%A0%A1%E6%AD%A3%E4%B8%8E%E5%BB%B6%E4%BC%B8%E9%98%85%E8%AF%BB"><span class="nav-number">13.</span> <span class="nav-text"> 12. 术语校正与延伸阅读</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#121-%E8%AF%AD%E9%9F%B3%E8%BD%AC%E5%86%99%E4%B8%AD%E7%9A%84%E5%90%8D%E8%AF%8D%E6%A0%A1%E6%AD%A3"><span class="nav-number">13.1.</span> <span class="nav-text"> 12.1 语音转写中的名词校正</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#122-%E5%BB%B6%E4%BC%B8%E9%98%85%E8%AF%BB"><span class="nav-number">13.2.</span> <span class="nav-text"> 12.2 延伸阅读</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#13-%E7%BB%93%E8%AF%AD"><span class="nav-number">14.</span> <span class="nav-text"> 13. 结语</span></a></li></ol></div>
+          <div class="post-toc motion-element"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#0-%E6%96%87%E6%A1%A3%E4%BF%A1%E6%81%AF"><span class="nav-number">1.</span> <span class="nav-text"> 0. 文档信息</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#1-%E4%B8%80%E9%A1%B5%E9%80%9F%E8%A7%88"><span class="nav-number">2.</span> <span class="nav-text"> 1. 一页速览</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#2-%E5%BC%95%E5%AD%90%E4%B8%A4%E4%B8%AA%E7%A6%81%E7%94%A8%E5%BC%82%E5%B8%B8%E7%9A%84%E5%A4%A7%E5%8E%82%E7%90%86%E7%94%B1%E5%B9%B6%E4%B8%8D%E7%9B%B8%E5%90%8C"><span class="nav-number">3.</span> <span class="nav-text"> 2. 引子：两个&quot;禁用异常&quot;的大厂，理由并不相同</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#3-%E5%89%8D%E5%8F%B2%E6%B2%A1%E6%9C%89%E5%BC%82%E5%B8%B8%E6%97%B6c-%E8%AF%AD%E8%A8%80%E6%80%8E%E4%B9%88%E5%A4%84%E7%90%86%E9%94%99%E8%AF%AF"><span class="nav-number">4.</span> <span class="nav-text"> 3. 前史：没有异常时，C 语言怎么处理错误</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#4-1990%E5%9B%9B%E6%9D%A1%E6%B2%BF%E7%94%A8%E8%87%B3%E4%BB%8A%E7%9A%84%E5%BA%95%E5%B1%82%E8%A7%84%E7%9F%A9"><span class="nav-number">5.</span> <span class="nav-text"> 4. 1990：四条沿用至今的底层规矩</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#41-%E8%A7%84%E7%9F%A9%E4%B8%80%E7%BB%88%E6%AD%A2%E8%80%8C%E4%B8%8D%E6%98%AF%E6%81%A2%E5%A4%8D"><span class="nav-number">5.1.</span> <span class="nav-text"> 4.1 规矩一：终止，而不是恢复</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#42-%E8%A7%84%E7%9F%A9%E4%BA%8C%E9%9B%B6%E5%BC%80%E9%94%80%E8%A1%A8%E9%A9%B1%E5%8A%A8%E4%B8%8E%E4%B8%A4%E9%98%B6%E6%AE%B5%E5%B1%95%E5%BC%80"><span class="nav-number">5.2.</span> <span class="nav-text"> 4.2 规矩二：零开销——表驱动与两阶段展开</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#43-%E8%A7%84%E7%9F%A9%E4%B8%89%E5%8F%AA%E5%A4%84%E7%90%86%E7%A8%8B%E5%BA%8F%E8%87%AA%E5%B7%B1%E6%8A%9B%E5%87%BA%E7%9A%84%E9%94%99%E8%AF%AF"><span class="nav-number">5.3.</span> <span class="nav-text"> 4.3 规矩三：只处理&quot;程序自己抛出的&quot;错误</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#44-%E8%A7%84%E7%9F%A9%E5%9B%9B%E6%94%BE%E5%BC%83%E7%BC%96%E8%AF%91%E6%9C%9F%E6%A3%80%E6%9F%A5%E6%94%B9%E7%94%A8%E8%BF%90%E8%A1%8C%E6%97%B6%E6%A3%80%E6%9F%A5"><span class="nav-number">5.4.</span> <span class="nav-text"> 4.4 规矩四：放弃编译期检查，改用运行时检查</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#5-1994cargill-%E7%9A%84%E8%99%9A%E5%81%87%E5%AE%89%E5%85%A8%E6%84%9F"><span class="nav-number">6.</span> <span class="nav-text"> 5. 1994：Cargill 的&quot;虚假安全感&quot;</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#6-noexcept%E4%B8%BA%E7%A7%BB%E5%8A%A8%E8%AF%AD%E4%B9%89%E8%80%8C%E7%94%9F%E5%8D%B4%E5%B8%B8%E8%A2%AB%E8%AF%AF%E8%A7%A3"><span class="nav-number">7.</span> <span class="nav-text"> 6. noexcept：为移动语义而生，却常被误解</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#61-%E5%AE%83%E4%B8%8D%E6%98%AF%E7%94%A8%E6%9D%A5%E4%BF%AE%E8%A1%A5%E5%8A%A8%E6%80%81%E5%BC%82%E5%B8%B8%E8%AF%B4%E6%98%8E%E7%9A%84"><span class="nav-number">7.1.</span> <span class="nav-text"> 6.1 它不是用来修补动态异常说明的</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#62-%E5%88%AB%E6%8C%87%E6%9C%9B%E9%9D%A0%E7%9D%80-noexcept-%E6%8F%90%E5%8D%87%E5%87%BD%E6%95%B0%E6%9C%AC%E8%BA%AB%E7%9A%84%E9%80%9F%E5%BA%A6"><span class="nav-number">7.2.</span> <span class="nav-text"> 6.2 别指望靠着 noexcept 提升函数本身的速度</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#63-%E8%BF%9D%E5%8F%8D-noexcept-%E4%BC%9A%E5%8F%91%E7%94%9F%E4%BB%80%E4%B9%88"><span class="nav-number">7.3.</span> <span class="nav-text"> 6.3 违反 noexcept 会发生什么</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#7-%E5%BC%82%E5%B8%B8%E7%9A%84%E8%B4%A6%E5%8D%95%E4%B8%89%E7%AC%94%E4%BB%A3%E4%BB%B7"><span class="nav-number">8.</span> <span class="nav-text"> 7. 异常的账单：三笔代价</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#71-%E7%AC%AC%E4%B8%80%E7%AC%94%E6%8A%9B%E4%B8%80%E6%AC%A1%E5%BE%88%E8%B4%B5"><span class="nav-number">8.1.</span> <span class="nav-text"> 7.1 第一笔：抛一次很贵</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#72-%E7%AC%AC%E4%BA%8C%E7%AC%94%E5%A4%9A%E7%BA%BF%E7%A8%8B%E5%B9%B6%E5%8F%91%E6%8A%9B%E5%BC%82%E5%B8%B8%E4%BC%9A%E6%92%9E%E4%B8%8A%E4%B8%80%E6%8A%8A%E5%85%A8%E5%B1%80%E9%94%81"><span class="nav-number">8.2.</span> <span class="nav-text"> 7.2 第二笔：多线程并发抛异常会撞上一把全局锁</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#73-%E7%AC%AC%E4%B8%89%E7%AC%94%E4%BD%93%E7%A7%AF"><span class="nav-number">8.3.</span> <span class="nav-text"> 7.3 第三笔：体积</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#8-stdexpected%E6%8A%8A%E9%94%99%E8%AF%AF%E6%94%BE%E5%9B%9E%E7%B1%BB%E5%9E%8B%E9%87%8C"><span class="nav-number">9.</span> <span class="nav-text"> 8. std::expected：把错误放回类型里</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#81-%E4%B9%9D%E5%B1%82%E8%B0%83%E7%94%A8%E9%93%BE%E7%9A%84%E5%AE%9E%E6%B5%8B"><span class="nav-number">9.1.</span> <span class="nav-text"> 8.1 九层调用链的实测</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#82-%E5%BE%AE%E8%BD%AF-midori-%E7%9A%84%E5%8F%8D%E4%BE%8B"><span class="nav-number">9.2.</span> <span class="nav-text"> 8.2 微软 Midori 的反例</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#83-expected-%E5%81%9A%E4%B8%8D%E5%88%B0%E7%9A%84%E5%9C%B0%E6%96%B9"><span class="nav-number">9.3.</span> <span class="nav-text"> 8.3 expected 做不到的地方</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#9-%E4%B8%8B%E7%AF%87stdexpected-%E7%9A%84%E4%BA%8C%E5%8D%81%E5%B9%B4ep16"><span class="nav-number">10.</span> <span class="nav-text"> 9. 下篇：std::expected 的二十年（EP16）</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#91-%E8%B5%B7%E7%82%B92012-%E5%B9%B4-facebook-%E7%9A%84%E4%B8%80%E6%AC%A1%E8%A7%A3%E6%9E%90"><span class="nav-number">10.1.</span> <span class="nav-text"> 9.1 起点：2012 年 Facebook 的一次解析</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#92-%E4%BB%8E%E5%B9%BB%E7%81%AF%E7%89%87%E5%88%B0-boostn4015-%E4%B8%8E-bind"><span class="nav-number">10.2.</span> <span class="nav-text"> 9.2 从幻灯片到 Boost：N4015 与 bind</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#93-%E5%A7%94%E5%91%98%E4%BC%9A%E7%9A%84%E5%85%AB%E5%B9%B4"><span class="nav-number">10.3.</span> <span class="nav-text"> 9.3 委员会的八年</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#94-%E5%9B%9E%E5%88%B0%E6%A0%87%E5%87%86and_then-%E4%B8%8E-transform"><span class="nav-number">10.4.</span> <span class="nav-text"> 9.4 回到标准：and_then 与 transform</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#95-%E4%B8%A4%E4%B8%AA%E8%AE%BE%E8%AE%A1%E7%BB%86%E8%8A%82%E6%98%9F%E5%8F%B7%E4%BB%A5%E5%8F%8A%E4%B8%A2%E9%94%99"><span class="nav-number">10.5.</span> <span class="nav-text"> 9.5 两个设计细节：星号，以及丢错</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#96-%E7%94%9F%E6%80%81%E5%A4%A7%E5%8E%82%E4%B8%BA%E4%BB%80%E4%B9%88%E8%BF%98%E5%9C%A8%E7%94%A8%E8%87%AA%E5%B7%B1%E7%9A%84"><span class="nav-number">10.6.</span> <span class="nav-text"> 9.6 生态：大厂为什么还在用自己的</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#97-%E5%AE%9E%E8%B7%B5%E8%AF%84%E4%BB%B7%E5%AE%83%E6%B2%A1%E6%9C%89%E5%8F%96%E4%BB%A3%E5%BC%82%E5%B8%B8"><span class="nav-number">10.7.</span> <span class="nav-text"> 9.7 实践评价：它没有取代异常</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#10-%E4%B8%BA%E4%BB%80%E4%B9%88%E5%A4%A7%E5%8E%82%E4%BB%8D%E7%84%B6%E7%A6%81%E7%94%A8"><span class="nav-number">11.</span> <span class="nav-text"> 10. 为什么大厂仍然禁用</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#11-%E4%BB%8A%E5%A4%A9%E7%9A%84%E5%B7%A5%E7%A8%8B%E7%BB%93%E8%AE%BA%E4%B8%80%E5%BC%A0%E5%86%B3%E7%AD%96%E8%A1%A8"><span class="nav-number">12.</span> <span class="nav-text"> 11. 今天的工程结论：一张决策表</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#12-%E6%97%B6%E9%97%B4%E7%BA%BF"><span class="nav-number">13.</span> <span class="nav-text"> 12. 时间线</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#13-%E6%9C%AF%E8%AF%AD%E6%A0%A1%E6%AD%A3%E4%B8%8E%E5%BB%B6%E4%BC%B8%E9%98%85%E8%AF%BB"><span class="nav-number">14.</span> <span class="nav-text"> 13. 术语校正与延伸阅读</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#131-%E8%AF%AD%E9%9F%B3%E8%BD%AC%E5%86%99%E4%B8%AD%E7%9A%84%E5%90%8D%E8%AF%8D%E6%A0%A1%E6%AD%A3"><span class="nav-number">14.1.</span> <span class="nav-text"> 13.1 语音转写中的名词校正</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#132-%E5%BB%B6%E4%BC%B8%E9%98%85%E8%AF%BB"><span class="nav-number">14.2.</span> <span class="nav-text"> 13.2 延伸阅读</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#14-%E7%BB%93%E8%AF%AD"><span class="nav-number">15.</span> <span class="nav-text"> 14. 结语</span></a></li></ol></div>
       </div>
       <!--/noindex-->
 
