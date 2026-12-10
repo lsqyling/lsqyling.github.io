@@ -74,15 +74,15 @@
   </style>
 </noscript>
 
-<!-- hexo injector head_end start -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css">
-
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hexo-math@4.0.0/dist/style.css">
-<script type="module" src="https://cdn.jsdelivr.net/npm/mermaid@latest/dist/mermaid.esm.min.mjs">
+<!-- hexo injector head_end start --><script type="module" src="https://cdn.jsdelivr.net/npm/mermaid@latest/dist/mermaid.esm.min.mjs">
     mermaid.initialize(
       startOnLoad: true,
     );
-    </script><!-- hexo injector head_end end --></head>
+    </script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hexo-math@4.0.0/dist/style.css">
+<!-- hexo injector head_end end --></head>
 <script>
   (function() {
     // 只检测当前页面是否包含 mermaid 图表
@@ -212,7 +212,7 @@
   
   
   <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="en">
-    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/2026/12/09/LinuxMMUCheatsheet/">
+    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/LinuxMMUCheatsheet/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="image" content="/images/rabbit_cartoon.jpeg">
@@ -226,7 +226,7 @@
       <header class="post-header">
         <h2 class="post-title" itemprop="name headline">
           
-            <a href="/2026/12/09/LinuxMMUCheatsheet/" class="post-title-link" itemprop="url">Linux MMU 面试速查卡</a>
+            <a href="/LinuxMMUCheatsheet/" class="post-title-link" itemprop="url">Linux MMU 面试速查卡</a>
         </h2>
 
         <div class="post-meta">
@@ -235,10 +235,16 @@
                 <i class="far fa-calendar"></i>
               </span>
               <span class="post-meta-item-text">Posted on</span>
-              
 
-              <time title="Created: 2026-12-09 11:15:00 / Modified: 11:12:08" itemprop="dateCreated datePublished" datetime="2026-12-09T11:15:00+08:00">2026-12-09</time>
+              <time title="Created: 2026-12-09 11:15:00" itemprop="dateCreated datePublished" datetime="2026-12-09T11:15:00+08:00">2026-12-09</time>
             </span>
+              <span class="post-meta-item">
+                <span class="post-meta-item-icon">
+                  <i class="far fa-calendar-check"></i>
+                </span>
+                <span class="post-meta-item-text">Edited on</span>
+                <time title="Modified: 2026-12-10 11:06:15" itemprop="dateModified" datetime="2026-12-10T11:06:15+08:00">2026-12-10</time>
+              </span>
 
           
 
@@ -252,11 +258,11 @@
 
       
           <blockquote>
-<p>前言：这是长文<a href="/2026/12/07/LinuxMMUAddressTranslation/">《Linux MMU 与地址翻译拆解报告》</a>的配套速查卡。长文负责把链路推导清楚，本文负责把结论压缩到能在一页内复习完——<strong>每条都是可独立成题的知识点</strong>，数字来自本机实测（WSL2 / x86-64 / GCC 15.2 / glibc 2.43）。</p>
+<p>前言：这是长文<a href="/LinuxMMUAddressTranslation/">《Linux MMU 与地址翻译拆解报告》</a>的配套速查卡。长文负责把链路推导清楚，本文负责把结论压缩到能在一页内复习完——<strong>每条都是可独立成题的知识点</strong>，数字来自本机实测（WSL2 / x86-64 / GCC 15.2 / glibc 2.43）。</p>
 </blockquote>
           <!--noindex-->
             <div class="post-button">
-              <a class="btn" href="/2026/12/09/LinuxMMUCheatsheet/#more" rel="contents">
+              <a class="btn" href="/LinuxMMUCheatsheet/#more" rel="contents">
                 Read more &raquo;
               </a>
             </div>
@@ -280,7 +286,7 @@
   
   
   <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="en">
-    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/2026/12/07/LinuxMMUAddressTranslation/">
+    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/LinuxMMUAddressTranslation/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="image" content="/images/rabbit_cartoon.jpeg">
@@ -294,7 +300,7 @@
       <header class="post-header">
         <h2 class="post-title" itemprop="name headline">
           
-            <a href="/2026/12/07/LinuxMMUAddressTranslation/" class="post-title-link" itemprop="url">Linux MMU 与地址翻译拆解报告</a>
+            <a href="/LinuxMMUAddressTranslation/" class="post-title-link" itemprop="url">Linux MMU 与地址翻译拆解报告</a>
         </h2>
 
         <div class="post-meta">
@@ -311,7 +317,7 @@
                   <i class="far fa-calendar-check"></i>
                 </span>
                 <span class="post-meta-item-text">Edited on</span>
-                <time title="Modified: 2026-12-09 12:04:01" itemprop="dateModified" datetime="2026-12-09T12:04:01+08:00">2026-12-09</time>
+                <time title="Modified: 2026-12-10 11:06:15" itemprop="dateModified" datetime="2026-12-10T11:06:15+08:00">2026-12-10</time>
               </span>
 
           
@@ -333,7 +339,7 @@
 </blockquote>
           <!--noindex-->
             <div class="post-button">
-              <a class="btn" href="/2026/12/07/LinuxMMUAddressTranslation/#more" rel="contents">
+              <a class="btn" href="/LinuxMMUAddressTranslation/#more" rel="contents">
                 Read more &raquo;
               </a>
             </div>
@@ -357,7 +363,7 @@
   
   
   <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="en">
-    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/2026/12/07/CppExceptionReport/">
+    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/CppExceptionReport/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="image" content="/images/rabbit_cartoon.jpeg">
@@ -371,7 +377,7 @@
       <header class="post-header">
         <h2 class="post-title" itemprop="name headline">
           
-            <a href="/2026/12/07/CppExceptionReport/" class="post-title-link" itemprop="url">C++ 异常机制拆解报告：为什么 Google 不用 C++ 异常？</a>
+            <a href="/CppExceptionReport/" class="post-title-link" itemprop="url">C++ 异常机制拆解报告：为什么 Google 不用 C++ 异常？</a>
         </h2>
 
         <div class="post-meta">
@@ -404,7 +410,7 @@
 </blockquote>
           <!--noindex-->
             <div class="post-button">
-              <a class="btn" href="/2026/12/07/CppExceptionReport/#more" rel="contents">
+              <a class="btn" href="/CppExceptionReport/#more" rel="contents">
                 Read more &raquo;
               </a>
             </div>
@@ -428,7 +434,7 @@
   
   
   <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="en">
-    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/2026/08/12/practicalLesson30/">
+    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/practicalLesson30/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="image" content="/images/rabbit_cartoon.jpeg">
@@ -442,7 +448,7 @@
       <header class="post-header">
         <h2 class="post-title" itemprop="name headline">
           
-            <a href="/2026/08/12/practicalLesson30/" class="post-title-link" itemprop="url">Lesson 30 — The Death of a Ghost 口语例句集</a>
+            <a href="/practicalLesson30/" class="post-title-link" itemprop="url">Lesson 30 — The Death of a Ghost 口语例句集</a>
         </h2>
 
         <div class="post-meta">
@@ -470,7 +476,7 @@
           <p>前言: 本文为《Lesson 30 — The Death of a Ghost》口语例句集。课文讲述一个家族用「闹鬼」传说守护秘密的荒诞反转故事：情节层层铺垫、结尾出人意料，是学习叙事与悬念表达的绝佳材料。本集共 167 句——词汇口语 71 句、雅思口语 96 句，全部摘录自课文深度解析材料，按课文句序分组、连续编号。建议先通读课文理解情节，再逐组跟读背诵本集例句，重点体会 haunt、ghost、villager 等词在口语中的地道用法。</p>
           <!--noindex-->
             <div class="post-button">
-              <a class="btn" href="/2026/08/12/practicalLesson30/#more" rel="contents">
+              <a class="btn" href="/practicalLesson30/#more" rel="contents">
                 Read more &raquo;
               </a>
             </div>
@@ -494,7 +500,7 @@
   
   
   <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="en">
-    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/2026/08/12/practicalLesson32/">
+    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/practicalLesson32/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="image" content="/images/rabbit_cartoon.jpeg">
@@ -508,7 +514,7 @@
       <header class="post-header">
         <h2 class="post-title" itemprop="name headline">
           
-            <a href="/2026/08/12/practicalLesson32/" class="post-title-link" itemprop="url">Lesson 32 — The Elkor 口语例句集</a>
+            <a href="/practicalLesson32/" class="post-title-link" itemprop="url">Lesson 32 — The Elkor 口语例句集</a>
         </h2>
 
         <div class="post-meta">
@@ -536,7 +542,7 @@
           <p>前言: 本文为《Lesson 32 — The Elkor》口语例句集。课文讲述一艘名为 Elkor 的沉船在海底沉睡多年后重见天日：打捞队伍从残骸中取出航海日志与船员遗物，一段被海水封存的往事随之浮出水面，用词精准、细节丰富。本集共 182 句——词汇口语 102 句、雅思口语 80 句，全部摘录自课文深度解析材料，按课文句序分组、连续编号。建议先通读课文了解打捞经过，再逐组跟读本集例句，重点掌握 salvage、logbook、relic 等词的搭配用法。</p>
           <!--noindex-->
             <div class="post-button">
-              <a class="btn" href="/2026/08/12/practicalLesson32/#more" rel="contents">
+              <a class="btn" href="/practicalLesson32/#more" rel="contents">
                 Read more &raquo;
               </a>
             </div>
@@ -560,7 +566,7 @@
   
   
   <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="en">
-    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/2026/08/12/practicalLesson31/">
+    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/practicalLesson31/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="image" content="/images/rabbit_cartoon.jpeg">
@@ -574,7 +580,7 @@
       <header class="post-header">
         <h2 class="post-title" itemprop="name headline">
           
-            <a href="/2026/08/12/practicalLesson31/" class="post-title-link" itemprop="url">Lesson 31 — A Lovable Eccentric 口语例句集</a>
+            <a href="/practicalLesson31/" class="post-title-link" itemprop="url">Lesson 31 — A Lovable Eccentric 口语例句集</a>
         </h2>
 
         <div class="post-meta">
@@ -602,7 +608,7 @@
           <p>前言: 本文为《Lesson 31 — A Lovable Eccentric》口语例句集。课文刻画了一位可爱又古怪的怪人 Richard Colson：他看似寒酸却收藏名画，行为乖张却心地纯真，用幽默笔触探讨了「怪癖」与「世俗」之间的张力。本集共 152 句——词汇口语 68 句、雅思口语 84 句，全部摘录自课文深度解析材料，按课文句序分组、连续编号。建议先通读课文感受人物性格，再逐组学习本集例句，重点积累 eccentric、disregard、convention 等词的地道表达。</p>
           <!--noindex-->
             <div class="post-button">
-              <a class="btn" href="/2026/08/12/practicalLesson31/#more" rel="contents">
+              <a class="btn" href="/practicalLesson31/#more" rel="contents">
                 Read more &raquo;
               </a>
             </div>
@@ -626,7 +632,7 @@
   
   
   <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="en">
-    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/2026/07/31/CppBase-VFuncEx/">
+    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/CppBase-VFuncEx/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="image" content="/images/rabbit_cartoon.jpeg">
@@ -640,7 +646,7 @@
       <header class="post-header">
         <h2 class="post-title" itemprop="name headline">
           
-            <a href="/2026/07/31/CppBase-VFuncEx/" class="post-title-link" itemprop="url">关于C++中虚函数的实现机制与异常的讨论</a>
+            <a href="/CppBase-VFuncEx/" class="post-title-link" itemprop="url">关于C++中虚函数的实现机制与异常的讨论</a>
         </h2>
 
         <div class="post-meta">
@@ -670,7 +676,7 @@
 </blockquote>
           <!--noindex-->
             <div class="post-button">
-              <a class="btn" href="/2026/07/31/CppBase-VFuncEx/#more" rel="contents">
+              <a class="btn" href="/CppBase-VFuncEx/#more" rel="contents">
                 Read more &raquo;
               </a>
             </div>
@@ -694,7 +700,7 @@
   
   
   <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="en">
-    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/2026/07/27/GitworktreeManual/">
+    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/GitworktreeManual/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="image" content="/images/rabbit_cartoon.jpeg">
@@ -708,7 +714,7 @@
       <header class="post-header">
         <h2 class="post-title" itemprop="name headline">
           
-            <a href="/2026/07/27/GitworktreeManual/" class="post-title-link" itemprop="url">Git Worktree 手册</a>
+            <a href="/GitworktreeManual/" class="post-title-link" itemprop="url">Git Worktree 手册</a>
         </h2>
 
         <div class="post-meta">
@@ -745,7 +751,7 @@ Git Worktree 允许你在同一个 Git 仓库中，同时拥有多个独立的�
 </blockquote>
           <!--noindex-->
             <div class="post-button">
-              <a class="btn" href="/2026/07/27/GitworktreeManual/#more" rel="contents">
+              <a class="btn" href="/GitworktreeManual/#more" rel="contents">
                 Read more &raquo;
               </a>
             </div>
@@ -769,7 +775,7 @@ Git Worktree 允许你在同一个 Git 仓库中，同时拥有多个独立的�
   
   
   <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="en">
-    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/2026/07/17/neovim%E6%89%8B%E5%86%8C/">
+    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/neovim%E6%89%8B%E5%86%8C/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="image" content="/images/rabbit_cartoon.jpeg">
@@ -783,7 +789,7 @@ Git Worktree 允许你在同一个 Git 仓库中，同时拥有多个独立的�
       <header class="post-header">
         <h2 class="post-title" itemprop="name headline">
           
-            <a href="/2026/07/17/neovim%E6%89%8B%E5%86%8C/" class="post-title-link" itemprop="url">NeoVim 使用手册</a>
+            <a href="/neovim%E6%89%8B%E5%86%8C/" class="post-title-link" itemprop="url">NeoVim 使用手册</a>
         </h2>
 
         <div class="post-meta">
@@ -819,7 +825,7 @@ Git Worktree 允许你在同一个 Git 仓库中，同时拥有多个独立的�
 </blockquote>
           <!--noindex-->
             <div class="post-button">
-              <a class="btn" href="/2026/07/17/neovim%E6%89%8B%E5%86%8C/#more" rel="contents">
+              <a class="btn" href="/neovim%E6%89%8B%E5%86%8C/#more" rel="contents">
                 Read more &raquo;
               </a>
             </div>
@@ -843,7 +849,7 @@ Git Worktree 允许你在同一个 Git 仓库中，同时拥有多个独立的�
   
   
   <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="en">
-    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/2026/07/17/tmux%E6%89%8B%E5%86%8C/">
+    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/tmux%E6%89%8B%E5%86%8C/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="image" content="/images/rabbit_cartoon.jpeg">
@@ -857,7 +863,7 @@ Git Worktree 允许你在同一个 Git 仓库中，同时拥有多个独立的�
       <header class="post-header">
         <h2 class="post-title" itemprop="name headline">
           
-            <a href="/2026/07/17/tmux%E6%89%8B%E5%86%8C/" class="post-title-link" itemprop="url">Tmux 手册</a>
+            <a href="/tmux%E6%89%8B%E5%86%8C/" class="post-title-link" itemprop="url">Tmux 手册</a>
         </h2>
 
         <div class="post-meta">
@@ -893,7 +899,7 @@ Git Worktree 允许你在同一个 Git 仓库中，同时拥有多个独立的�
 </blockquote>
           <!--noindex-->
             <div class="post-button">
-              <a class="btn" href="/2026/07/17/tmux%E6%89%8B%E5%86%8C/#more" rel="contents">
+              <a class="btn" href="/tmux%E6%89%8B%E5%86%8C/#more" rel="contents">
                 Read more &raquo;
               </a>
             </div>
@@ -1001,7 +1007,7 @@ Git Worktree 允许你在同一个 Git 仓库中，同时拥有多个独立的�
         <a href="https://github.com/lsqyling" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;lsqyling" rel="noopener" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
       </span>
       <span class="links-of-author-item">
-        <a href="/1058018384@qq.com" title="E-Mail → 1058018384@qq.com"><i class="fa fa-envelope fa-fw"></i>E-Mail</a>
+        <a href="mailto:1058018384@qq.com" title="E-Mail → mailto:1058018384@qq.com" rel="noopener" target="_blank"><i class="fa fa-envelope fa-fw"></i>E-Mail</a>
       </span>
       <span class="links-of-author-item">
         <a href="https://space.bilibili.com/354741030/favlist" title="Bilibili → https:&#x2F;&#x2F;space.bilibili.com&#x2F;354741030&#x2F;favlist" rel="noopener" target="_blank"><i class="fa custom bilibili fa-fw"></i>Bilibili</a>
@@ -1058,7 +1064,6 @@ Git Worktree 允许你在同一个 Git 仓库中，同时拥有多个独立的�
 
   
   <script src="/lib/anime.min.js"></script>
-  <script src="/lib/pjax/pjax.min.js"></script>
   <script src="/lib/velocity/velocity.min.js"></script>
   <script src="/lib/velocity/velocity.ui.min.js"></script>
 
@@ -1071,65 +1076,6 @@ Git Worktree 允许你在同一个 Git 仓库中，同时拥有多个独立的�
 
 
 <script src="/js/next-boot.js"></script>
-
-  <script>
-var pjax = new Pjax({
-  selectors: [
-    'head title',
-    '#page-configurations',
-    '.content-wrap',
-    '.post-toc-wrap',
-    '.languages',
-    '#pjax'
-  ],
-  switches: {
-    '.post-toc-wrap': Pjax.switches.innerHTML
-  },
-  analytics: false,
-  cacheBust: false,
-  scrollTo : !CONFIG.bookmark.enable
-});
-
-window.addEventListener('pjax:success', () => {
-  document.querySelectorAll('script[data-pjax], script#page-configurations, #pjax script').forEach(element => {
-    var code = element.text || element.textContent || element.innerHTML || '';
-    var parent = element.parentNode;
-    parent.removeChild(element);
-    var script = document.createElement('script');
-    if (element.id) {
-      script.id = element.id;
-    }
-    if (element.className) {
-      script.className = element.className;
-    }
-    if (element.type) {
-      script.type = element.type;
-    }
-    if (element.src) {
-      script.src = element.src;
-      // Force synchronous loading of peripheral JS.
-      script.async = false;
-    }
-    if (element.dataset.pjax !== undefined) {
-      script.dataset.pjax = '';
-    }
-    if (code !== '') {
-      script.appendChild(document.createTextNode(code));
-    }
-    parent.appendChild(script);
-  });
-  NexT.boot.refresh();
-  // Define Motion Sequence & Bootstrap Motion.
-  if (CONFIG.motion.enable) {
-    NexT.motion.integrator
-      .init()
-      .add(NexT.motion.middleWares.subMenu)
-      .add(NexT.motion.middleWares.postList)
-      .bootstrap();
-  }
-  NexT.utils.updateSidebarPosition();
-});
-</script>
 
 
 
@@ -1154,13 +1100,11 @@ window.addEventListener('pjax:success', () => {
 
 
 
-    <div id="pjax">
   
 
   
 
   
 
-    </div>
 </body>
 </html>

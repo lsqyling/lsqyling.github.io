@@ -74,15 +74,15 @@
   </style>
 </noscript>
 
-<!-- hexo injector head_end start -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css">
-
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hexo-math@4.0.0/dist/style.css">
-<script type="module" src="https://cdn.jsdelivr.net/npm/mermaid@latest/dist/mermaid.esm.min.mjs">
+<!-- hexo injector head_end start --><script type="module" src="https://cdn.jsdelivr.net/npm/mermaid@latest/dist/mermaid.esm.min.mjs">
     mermaid.initialize(
       startOnLoad: true,
     );
-    </script><!-- hexo injector head_end end --></head>
+    </script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hexo-math@4.0.0/dist/style.css">
+<!-- hexo injector head_end end --></head>
 <script>
   (function() {
     // 只检测当前页面是否包含 mermaid 图表
@@ -236,7 +236,7 @@
       </div>
 
       <div class="post-title">
-          <a class="post-title-link" href="/2023/12/22/qt-base/" itemprop="url">
+          <a class="post-title-link" href="/qt-base/" itemprop="url">
             <span itemprop="name">Qt-base</span>
           </a>
       </div>
@@ -256,7 +256,7 @@
       </div>
 
       <div class="post-title">
-          <a class="post-title-link" href="/2023/05/29/operating-system%E5%8D%97%E5%A4%A7/" itemprop="url">
+          <a class="post-title-link" href="/operating-system%E5%8D%97%E5%A4%A7/" itemprop="url">
             <span itemprop="name">操作系统-南大</span>
           </a>
       </div>
@@ -276,7 +276,7 @@
       </div>
 
       <div class="post-title">
-          <a class="post-title-link" href="/2023/05/29/linux%E5%B8%B8%E7%94%A8%E5%91%BD%E4%BB%A4/" itemprop="url">
+          <a class="post-title-link" href="/linux%E5%B8%B8%E7%94%A8%E5%91%BD%E4%BB%A4/" itemprop="url">
             <span itemprop="name">Linux常用命令</span>
           </a>
       </div>
@@ -296,7 +296,7 @@
       </div>
 
       <div class="post-title">
-          <a class="post-title-link" href="/2023/05/29/c%E8%AF%AD%E8%A8%80/" itemprop="url">
+          <a class="post-title-link" href="/c%E8%AF%AD%E8%A8%80/" itemprop="url">
             <span itemprop="name">C语言</span>
           </a>
       </div>
@@ -316,7 +316,7 @@
       </div>
 
       <div class="post-title">
-          <a class="post-title-link" href="/2023/05/29/network-%E5%8E%9F%E7%90%86/" itemprop="url">
+          <a class="post-title-link" href="/network-%E5%8E%9F%E7%90%86/" itemprop="url">
             <span itemprop="name">计算机网络</span>
           </a>
       </div>
@@ -336,7 +336,7 @@
       </div>
 
       <div class="post-title">
-          <a class="post-title-link" href="/2023/05/29/linux%E5%9F%BA%E7%A1%80/" itemprop="url">
+          <a class="post-title-link" href="/linux%E5%9F%BA%E7%A1%80/" itemprop="url">
             <span itemprop="name">Linux基础</span>
           </a>
       </div>
@@ -356,7 +356,7 @@
       </div>
 
       <div class="post-title">
-          <a class="post-title-link" href="/2023/05/28/pco-%E8%AE%A1%E7%BB%84%E5%8E%9F%E7%90%86/" itemprop="url">
+          <a class="post-title-link" href="/pco-%E8%AE%A1%E7%BB%84%E5%8E%9F%E7%90%86/" itemprop="url">
             <span itemprop="name">计算机组成原理</span>
           </a>
       </div>
@@ -455,7 +455,7 @@
         <a href="https://github.com/lsqyling" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;lsqyling" rel="noopener" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
       </span>
       <span class="links-of-author-item">
-        <a href="/1058018384@qq.com" title="E-Mail → 1058018384@qq.com"><i class="fa fa-envelope fa-fw"></i>E-Mail</a>
+        <a href="mailto:1058018384@qq.com" title="E-Mail → mailto:1058018384@qq.com" rel="noopener" target="_blank"><i class="fa fa-envelope fa-fw"></i>E-Mail</a>
       </span>
       <span class="links-of-author-item">
         <a href="https://space.bilibili.com/354741030/favlist" title="Bilibili → https:&#x2F;&#x2F;space.bilibili.com&#x2F;354741030&#x2F;favlist" rel="noopener" target="_blank"><i class="fa custom bilibili fa-fw"></i>Bilibili</a>
@@ -512,7 +512,6 @@
 
   
   <script src="/lib/anime.min.js"></script>
-  <script src="/lib/pjax/pjax.min.js"></script>
   <script src="/lib/velocity/velocity.min.js"></script>
   <script src="/lib/velocity/velocity.ui.min.js"></script>
 
@@ -525,65 +524,6 @@
 
 
 <script src="/js/next-boot.js"></script>
-
-  <script>
-var pjax = new Pjax({
-  selectors: [
-    'head title',
-    '#page-configurations',
-    '.content-wrap',
-    '.post-toc-wrap',
-    '.languages',
-    '#pjax'
-  ],
-  switches: {
-    '.post-toc-wrap': Pjax.switches.innerHTML
-  },
-  analytics: false,
-  cacheBust: false,
-  scrollTo : !CONFIG.bookmark.enable
-});
-
-window.addEventListener('pjax:success', () => {
-  document.querySelectorAll('script[data-pjax], script#page-configurations, #pjax script').forEach(element => {
-    var code = element.text || element.textContent || element.innerHTML || '';
-    var parent = element.parentNode;
-    parent.removeChild(element);
-    var script = document.createElement('script');
-    if (element.id) {
-      script.id = element.id;
-    }
-    if (element.className) {
-      script.className = element.className;
-    }
-    if (element.type) {
-      script.type = element.type;
-    }
-    if (element.src) {
-      script.src = element.src;
-      // Force synchronous loading of peripheral JS.
-      script.async = false;
-    }
-    if (element.dataset.pjax !== undefined) {
-      script.dataset.pjax = '';
-    }
-    if (code !== '') {
-      script.appendChild(document.createTextNode(code));
-    }
-    parent.appendChild(script);
-  });
-  NexT.boot.refresh();
-  // Define Motion Sequence & Bootstrap Motion.
-  if (CONFIG.motion.enable) {
-    NexT.motion.integrator
-      .init()
-      .add(NexT.motion.middleWares.subMenu)
-      .add(NexT.motion.middleWares.postList)
-      .bootstrap();
-  }
-  NexT.utils.updateSidebarPosition();
-});
-</script>
 
 
 
@@ -608,13 +548,11 @@ window.addEventListener('pjax:success', () => {
 
 
 
-    <div id="pjax">
   
 
   
 
   
 
-    </div>
 </body>
 </html>

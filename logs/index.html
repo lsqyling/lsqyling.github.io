@@ -28,7 +28,7 @@
 <meta property="og:description" content="Interesting  C++ 协程 C++20 模板元编程 Tsinghua ucore-os 操作系统    On-Going-Project  ZJU-Basic Level Alg lsq 博客的初建 操作系统-南大    Chanages  2023-05-30  操作系统-南大   2023-05-29  linux常用命令 C语言 计算机网络 Linux基础 计算机组成原理">
 <meta property="og:locale" content="en_US">
 <meta property="article:published_time" content="2023-05-29T04:50:22.000Z">
-<meta property="article:modified_time" content="2025-08-05T12:07:24.332Z">
+<meta property="article:modified_time" content="2026-12-10T03:08:18.974Z">
 <meta property="article:author" content="lsqyling">
 <meta name="twitter:card" content="summary">
 
@@ -77,15 +77,15 @@
   </style>
 </noscript>
 
-<!-- hexo injector head_end start -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css">
-
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hexo-math@4.0.0/dist/style.css">
-<script type="module" src="https://cdn.jsdelivr.net/npm/mermaid@latest/dist/mermaid.esm.min.mjs">
+<!-- hexo injector head_end start --><script type="module" src="https://cdn.jsdelivr.net/npm/mermaid@latest/dist/mermaid.esm.min.mjs">
     mermaid.initialize(
       startOnLoad: true,
     );
-    </script><!-- hexo injector head_end end --></head>
+    </script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hexo-math@4.0.0/dist/style.css">
+<!-- hexo injector head_end end --></head>
 <script>
   (function() {
     // 只检测当前页面是否包含 mermaid 图表
@@ -253,15 +253,15 @@
 <h2 id="chanages"><a class="markdownIt-Anchor" href="#chanages"></a> Chanages</h2>
 <h4 id="2023-05-30"><a class="markdownIt-Anchor" href="#2023-05-30"></a> 2023-05-30</h4>
 <ul>
-<li><a href="/2023/05/29/%E6%93%8D%E4%BD%9C%E7%B3%BB%E7%BB%9F-%E5%8D%97%E5%A4%A7/#more">操作系统-南大</a></li>
+<li><a href="/operating-system%E5%8D%97%E5%A4%A7/#more">操作系统-南大</a></li>
 </ul>
 <h3 id="2023-05-29"><a class="markdownIt-Anchor" href="#2023-05-29"></a> 2023-05-29</h3>
 <ul>
-<li><a href="/2023/05/29/Linux%E5%B8%B8%E7%94%A8%E5%91%BD%E4%BB%A4/#more">linux常用命令</a></li>
-<li><a href="/2023/05/29/C%E8%AF%AD%E8%A8%80/#more">C语言</a></li>
-<li><a href="/2023/05/29/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C/#more">计算机网络</a></li>
-<li><a href="/2023/05/29/Linux%E5%9F%BA%E7%A1%80/#more">Linux基础</a></li>
-<li><a href="/2023/05/28/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BB%84%E6%88%90%E5%8E%9F%E7%90%86/#more">计算机组成原理</a></li>
+<li><a href="/linux%E5%B8%B8%E7%94%A8%E5%91%BD%E4%BB%A4/#more">linux常用命令</a></li>
+<li><a href="/c%E8%AF%AD%E8%A8%80/#more">C语言</a></li>
+<li><a href="/network-%E5%8E%9F%E7%90%86/#more">计算机网络</a></li>
+<li><a href="/linux%E5%9F%BA%E7%A1%80/#more">Linux基础</a></li>
+<li><a href="/pco-%E8%AE%A1%E7%BB%84%E5%8E%9F%E7%90%86/#more">计算机组成原理</a></li>
 </ul>
 
       </div>
@@ -357,7 +357,7 @@
         <a href="https://github.com/lsqyling" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;lsqyling" rel="noopener" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
       </span>
       <span class="links-of-author-item">
-        <a href="/1058018384@qq.com" title="E-Mail → 1058018384@qq.com"><i class="fa fa-envelope fa-fw"></i>E-Mail</a>
+        <a href="mailto:1058018384@qq.com" title="E-Mail → mailto:1058018384@qq.com" rel="noopener" target="_blank"><i class="fa fa-envelope fa-fw"></i>E-Mail</a>
       </span>
       <span class="links-of-author-item">
         <a href="https://space.bilibili.com/354741030/favlist" title="Bilibili → https:&#x2F;&#x2F;space.bilibili.com&#x2F;354741030&#x2F;favlist" rel="noopener" target="_blank"><i class="fa custom bilibili fa-fw"></i>Bilibili</a>
@@ -414,7 +414,6 @@
 
   
   <script src="/lib/anime.min.js"></script>
-  <script src="/lib/pjax/pjax.min.js"></script>
   <script src="/lib/velocity/velocity.min.js"></script>
   <script src="/lib/velocity/velocity.ui.min.js"></script>
 
@@ -427,65 +426,6 @@
 
 
 <script src="/js/next-boot.js"></script>
-
-  <script>
-var pjax = new Pjax({
-  selectors: [
-    'head title',
-    '#page-configurations',
-    '.content-wrap',
-    '.post-toc-wrap',
-    '.languages',
-    '#pjax'
-  ],
-  switches: {
-    '.post-toc-wrap': Pjax.switches.innerHTML
-  },
-  analytics: false,
-  cacheBust: false,
-  scrollTo : !CONFIG.bookmark.enable
-});
-
-window.addEventListener('pjax:success', () => {
-  document.querySelectorAll('script[data-pjax], script#page-configurations, #pjax script').forEach(element => {
-    var code = element.text || element.textContent || element.innerHTML || '';
-    var parent = element.parentNode;
-    parent.removeChild(element);
-    var script = document.createElement('script');
-    if (element.id) {
-      script.id = element.id;
-    }
-    if (element.className) {
-      script.className = element.className;
-    }
-    if (element.type) {
-      script.type = element.type;
-    }
-    if (element.src) {
-      script.src = element.src;
-      // Force synchronous loading of peripheral JS.
-      script.async = false;
-    }
-    if (element.dataset.pjax !== undefined) {
-      script.dataset.pjax = '';
-    }
-    if (code !== '') {
-      script.appendChild(document.createTextNode(code));
-    }
-    parent.appendChild(script);
-  });
-  NexT.boot.refresh();
-  // Define Motion Sequence & Bootstrap Motion.
-  if (CONFIG.motion.enable) {
-    NexT.motion.integrator
-      .init()
-      .add(NexT.motion.middleWares.subMenu)
-      .add(NexT.motion.middleWares.postList)
-      .bootstrap();
-  }
-  NexT.utils.updateSidebarPosition();
-});
-</script>
 
 
 
@@ -510,13 +450,11 @@ window.addEventListener('pjax:success', () => {
 
 
 
-    <div id="pjax">
   
 
   
 
   
 
-    </div>
 </body>
 </html>
