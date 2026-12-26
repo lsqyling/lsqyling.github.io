@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2">
+<meta name="theme-color" content="#222">
+<meta name="generator" content="Hexo 6.3.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+<link rel="stylesheet" href="/lib/font-awesome/css/all.min.css">
+
+<script id="hexo-configurations">
+    var NexT = window.NexT || {};
+    var CONFIG = {"hostname":"lsqyling.github.io","root":"/","scheme":"Gemini","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"default"},"back2top":{"enable":true,"sidebar":true,"scrollpercent":true},"bookmark":{"enable":false,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.xml"};
+  </script>
+
+  <meta name="description" content="这两期《C拆解室》把 C 协程从 1963 年的 Conway 论文一路讲到 C26：协程是什么、为什么 C 最终选择无栈实现、为什么语言有了而标准库迟迟没有跟上。本文按视频脉络整理，并对关键论文、时间线做了补充核对。文中带「补充」标记的内容来自公开论文和其他资料，不是视频原话。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="C++ 协程的六十年：从 Conway 到 C++26（《C++拆解室》EP17&#x2F;EP18 笔记）">
+<meta property="og:url" content="https://lsqyling.github.io/cpp-coroutine-history/index.html">
+<meta property="og:site_name" content="积累沉淀">
+<meta property="og:description" content="这两期《C拆解室》把 C 协程从 1963 年的 Conway 论文一路讲到 C26：协程是什么、为什么 C 最终选择无栈实现、为什么语言有了而标准库迟迟没有跟上。本文按视频脉络整理，并对关键论文、时间线做了补充核对。文中带「补充」标记的内容来自公开论文和其他资料，不是视频原话。">
+<meta property="og:locale" content="en_US">
+<meta property="article:published_time" content="2026-12-26T12:30:00.000Z">
+<meta property="article:modified_time" content="2026-12-26T04:24:26.767Z">
+<meta property="article:author" content="lsqyling">
+<meta property="article:tag" content="Coroutine">
+<meta property="article:tag" content="C++">
+<meta property="article:tag" content="标准演进">
+<meta property="article:tag" content="视频笔记">
+<meta name="twitter:card" content="summary">
+
+<link rel="canonical" href="https://lsqyling.github.io/cpp-coroutine-history/">
+
+
+<script id="page-configurations">
+  // https://hexo.io/docs/variables.html
+  CONFIG.page = {
+    sidebar: "",
+    isHome : false,
+    isPost : true,
+    lang   : 'en'
+  };
+</script>
+
+  <title>C++ 协程的六十年：从 Conway 到 C++26（《C++拆解室》EP17/EP18 笔记） | 积累沉淀</title>
+  
+
+
+
+
+
+
+  <noscript>
+  <style>
+  .use-motion .brand,
+  .use-motion .menu-item,
+  .sidebar-inner,
+  .use-motion .post-block,
+  .use-motion .pagination,
+  .use-motion .comments,
+  .use-motion .post-header,
+  .use-motion .post-body,
+  .use-motion .collection-header { opacity: initial; }
+
+  .use-motion .site-title,
+  .use-motion .site-subtitle {
+    opacity: initial;
+    top: initial;
+  }
+
+  .use-motion .logo-line-before i { left: initial; }
+  .use-motion .logo-line-after i { right: initial; }
+  </style>
+</noscript>
+
+<!-- hexo injector head_end start -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hexo-math@4.0.0/dist/style.css">
+<script type="module" src="https://cdn.jsdelivr.net/npm/mermaid@latest/dist/mermaid.esm.min.mjs">
+    mermaid.initialize(
+      startOnLoad: true,
+    );
+    </script><!-- hexo injector head_end end --></head>
+<script>
+  (function() {
+    // 只检测当前页面是否包含 mermaid 图表
+    if (document.querySelector('.mermaid')) {
+      var script = document.createElement('script');
+      script.src = 'https://cdn.bootcdn.net/ajax/libs/mermaid/10.9.0/mermaid.min.js';
+      script.async = true;  // 异步加载，不阻塞渲染
+      script.onload = function() {
+        // 库加载完成后初始化并自动渲染
+        mermaid.initialize({
+          startOnLoad: true,
+          theme: 'default',
+          securityLevel: 'loose',
+          suppressErrorRendering: true
+        });
+        // 注意：不需要再调用 mermaid.run()，因为 startOnLoad: true 会自动处理
+      };
+      document.head.appendChild(script);
+    }
+  })();
+</script>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="container use-motion">
+    <div class="headband"></div>
+
+    <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="Toggle navigation bar">
+      <span class="toggle-line toggle-line-first"></span>
+      <span class="toggle-line toggle-line-middle"></span>
+      <span class="toggle-line toggle-line-last"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <span class="logo-line-before"><i></i></span>
+      <h1 class="site-title">积累沉淀</h1>
+      <span class="logo-line-after"><i></i></span>
+    </a>
+      <p class="site-subtitle" itemprop="description">待山花烂漫，化茧成蝶</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+
+<nav class="site-nav">
+  <ul id="menu" class="main-menu menu">
+        <li class="menu-item menu-item-home">
+
+    <a href="/" rel="section"><i class="fa fa-home fa-fw"></i>Home</a>
+
+  </li>
+        <li class="menu-item menu-item-tags">
+
+    <a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>Tags</a>
+
+  </li>
+        <li class="menu-item menu-item-archives">
+
+    <a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>Archives</a>
+
+  </li>
+        <li class="menu-item menu-item-logs">
+
+    <a href="/logs/" rel="section"><i class="fa fa-sync-alt fa-fw"></i>Logs</a>
+
+  </li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>Search
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+        <div class="search-header">
+  <span class="search-icon">
+    <i class="fa fa-search"></i>
+  </span>
+  <div class="search-input-container">
+    <input autocomplete="off" autocapitalize="off"
+           placeholder="Searching..." spellcheck="false"
+           type="search" class="search-input">
+  </div>
+  <span class="popup-btn-close">
+    <i class="fa fa-times-circle"></i>
+  </span>
+</div>
+<div id="search-result">
+  <div id="no-result">
+    <i class="fa fa-spinner fa-pulse fa-5x fa-fw"></i>
+  </div>
+</div>
+
+    </div>
+  </div>
+
+</div>
+    </header>
+
+    
+  <div class="reading-progress-bar"></div>
+
+
+    <main class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          
+
+          <div class="content post posts-expand">
+            
+
+    
+  
+  
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="en">
+    <link itemprop="mainEntityOfPage" href="https://lsqyling.github.io/cpp-coroutine-history/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/rabbit_cartoon.jpeg">
+      <meta itemprop="name" content="lsqyling">
+      <meta itemprop="description" content="技术分享">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="积累沉淀">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          C++ 协程的六十年：从 Conway 到 C++26（《C++拆解室》EP17/EP18 笔记）
+        </h1>
+
+        <div class="post-meta">
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-calendar"></i>
+              </span>
+              <span class="post-meta-item-text">Posted on</span>
+              
+
+              <time title="Created: 2026-12-26 20:30:00 / Modified: 12:24:26" itemprop="dateCreated datePublished" datetime="2026-12-26T20:30:00+08:00">2026-12-26</time>
+            </span>
+
+          
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        <blockquote>
+<p>这两期《C<ins>拆解室》把 C</ins> 协程从 1963 年的 Conway 论文一路讲到 C<ins>26：协程是什么、为什么 C</ins> 最终选择无栈实现、为什么语言有了而标准库迟迟没有跟上。本文按视频脉络整理，并对关键论文、时间线做了补充核对。文中带「补充」标记的内容来自公开论文和其他资料，不是视频原话。</p>
+</blockquote>
+<span id="more"></span>
+<h2 id="先说结论"><a class="markdownIt-Anchor" href="#先说结论"></a> 先说结论</h2>
+<ul>
+<li>协程是“可以停下来、之后再从原处继续”的函数；停下来时，<strong>执行到了哪里</strong>和<strong>局部变量</strong>必须被保留。</li>
+<li>线程是最现成的“执行上下文 + 栈”，但它太贵：每个线程要预留大栈，切换要进内核，不适合成千上万个连接都在等待的场景。</li>
+<li>协程有三条实现路线：<strong>回调</strong>（手工把函数拆开）、<strong>有栈</strong>（每个协程一块栈）、<strong>无栈</strong>（编译器把函数改写成状态机对象）。</li>
+<li>C<ins>20 选择了无栈。原因不是“有栈不好”，而是 C</ins> 没有统一的栈上指针信息，栈搬不动、也长不大；无栈不需要搬栈，只需要保留“停在哪 + 局部变量”。</li>
+<li>C<ins>20 只标准化了语言机制（<code>co_await</code>/<code>co_yield</code>/<code>co_return</code> 和 <code>&lt;coroutine&gt;</code>）；可用的 <code>generator</code>、<code>task</code>、调度模型是后来才逐步补齐的：<code>std::generator</code> 在 C</ins>23，<code>std::execution</code> 和 <code>std::execution::task</code> 在 C++26。</li>
+</ul>
+<p>如果只想记一句话：<strong>C++20 的协程是“编译器负责停与恢复、库负责类型和调度”的机制，而不是一个开箱即用的异步运行时。</strong></p>
+<hr />
+<h2 id="一-能停下来的函数"><a class="markdownIt-Anchor" href="#一-能停下来的函数"></a> 一、能停下来的函数</h2>
+<p>普通函数的生命周期只有一次：调用、压栈、执行、返回。返回之后，局部变量随之消失；下一次调用从头再来。</p>
+<p>协程的不同在于，它可以在中途停下来，把控制权交出去，之后再回来接着执行：</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="type">int</span> <span class="title">normal_function</span><span class="params">()</span> </span>&#123;</span><br><span class="line">    <span class="type">int</span> a = <span class="built_in">read</span>();</span><br><span class="line">    <span class="type">int</span> b = a + <span class="number">1</span>;</span><br><span class="line">    <span class="type">int</span> c = a + b;</span><br><span class="line">    <span class="keyword">return</span> c;          <span class="comment">// 返回后 a、b、c 都不在了</span></span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="function">task <span class="title">my_coroutine</span><span class="params">()</span> </span>&#123;</span><br><span class="line">    <span class="type">int</span> a = <span class="keyword">co_await</span> <span class="built_in">read</span>();   <span class="comment">// 停在这里，a 还留着</span></span><br><span class="line">    <span class="type">int</span> b = a + <span class="number">1</span>;</span><br><span class="line">    <span class="type">int</span> c = a + b;</span><br><span class="line">    <span class="keyword">co_return</span> c;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>“停下来”本身不新鲜，线程也能停。真正的问题是：<strong>停下来之后，之前算到一半的状态放到哪里。</strong></p>
+<p>视频把协程的用途归纳成两类：</p>
+<ol>
+<li><strong>等待事件</strong>：网络数据还没到，函数停在 <code>co_await</code> 处；数据到了再继续。</li>
+<li><strong>生成器</strong>：把序列中的值一个一个交给调用者，调用者拿到想要的就停。</li>
+</ol>
+<p>这两种场景看起来不同，但对语言机制的要求是同一个：能停、能恢复，并且跨越暂停点时局部变量还在。视频里用 C++23 的 <code>std::generator</code> 写了一个遍历二叉搜索树的例子：</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="function">std::generator&lt;<span class="type">int</span>&gt; <span class="title">walk</span><span class="params">(<span class="type">const</span> Node* n)</span> </span>&#123;</span><br><span class="line">    <span class="keyword">if</span> (!n) <span class="keyword">co_return</span>;</span><br><span class="line">    <span class="keyword">co_yield</span> std::ranges::<span class="built_in">elements_of</span>(<span class="built_in">walk</span>(n-&gt;left));</span><br><span class="line">    <span class="keyword">co_yield</span> n-&gt;value;</span><br><span class="line">    <span class="keyword">co_yield</span> std::ranges::<span class="built_in">elements_of</span>(<span class="built_in">walk</span>(n-&gt;right));</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="keyword">for</span> (<span class="type">int</span> v : <span class="built_in">walk</span>(root))</span><br><span class="line">    <span class="keyword">if</span> (v &gt; <span class="number">5</span>) <span class="keyword">break</span>;</span><br></pre></td></tr></table></figure>
+<p>调用者写一个普通的 <code>for</code> 循环，就能一个一个拿到值；协程内部每算出一个数就停下来，等着下一次被恢复。递归每一层走到了哪里，都还留在各自的协程帧里。</p>
+<hr />
+<h2 id="二-线程现成的有栈执行"><a class="markdownIt-Anchor" href="#二-线程现成的有栈执行"></a> 二、线程：现成的“有栈执行”</h2>
+<p>线程其实已经能满足“停下再继续”的需求：操作系统会保存线程的寄存器、栈和返回位置，等 I/O 完成后再切回来。代码照常写，调用时开一个线程，似乎是免费的。</p>
+<p>问题在于“连接多了以后”：</p>
+<ul>
+<li>每个线程都要预留一块栈。视频给出的常见默认值是 <strong>Windows 1 MB、Linux 8 MB</strong>，而且给栈时不知道这个任务将来会调用多少层。</li>
+<li>栈给小了会溢出，给大了又浪费。真正用到的往往只是栈底的一小截。</li>
+<li>每次线程切换都要进内核，成本通常是几千个 CPU 周期。</li>
+</ul>
+<p>Dan Kegel 的 C10K 问题讨论过一台服务器怎么同时服务一万个连接。视频里算了一笔账：在 32 位机器上，用户地址空间大约 2 GB，如果每块栈按 2 MB 算，只能放下约 512 个线程的栈。线程版撑不住上万个连接，根本原因之一就在这里。</p>
+<p>视频里用一张表对比线程和协程：</p>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>线程</th>
+<th>协程</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>谁来切换</td>
+<td>操作系统，随时可以打断</td>
+<td>只在自己交出控制权的地方停下</td>
+</tr>
+<tr>
+<td>切换代价</td>
+<td>进内核，通常几千个 CPU 周期</td>
+<td>在程序内部完成，通常不到一百个周期</td>
+</tr>
+<tr>
+<td>并行</td>
+<td>多个线程可以同时跑在多个核上</td>
+<td>本身不提供并行</td>
+</tr>
+</tbody>
+</table>
+<p>“不到一百个周期”出自 Boost.Fiber 文档的概述；它说的是执行上下文切换本身，不包含跨线程、加锁等额外成本。</p>
+<p>这里还要澄清一个常见的混淆：<strong>“有栈/无栈”说的是函数调用栈，不是内存区域。</strong> 无栈协程没有自己独立的调用栈，但它的状态通常仍然放在堆上的协程帧里，并不等于“不用堆”。</p>
+<p>另外，线程和协程不是同一个层次的东西：线程是操作系统调度的执行单元，协程是语言/库层面的可暂停函数。说“线程是一种有栈实现”只是从执行上下文的角度做的类比；线程能做的多核并行，协程本身做不到。</p>
+<hr />
+<h2 id="三-回调手工写一个状态机"><a class="markdownIt-Anchor" href="#三-回调手工写一个状态机"></a> 三、回调：手工写一个状态机</h2>
+<p>既然线程太多、栈太大，一个自然的想法是：不阻塞线程，发起异步操作后立刻返回，等结果到了再调用一个函数。这就是回调。</p>
+<p>视频用的是 Asio 的回调版回显服务器：</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">session</span> : <span class="keyword">public</span> std::enable_shared_from_this&lt;session&gt; &#123;</span><br><span class="line">    <span class="function"><span class="type">void</span> <span class="title">do_read</span><span class="params">()</span> </span>&#123;</span><br><span class="line">        <span class="function"><span class="keyword">auto</span> <span class="title">self</span><span class="params">(shared_from_this())</span></span>;</span><br><span class="line">        socket_.<span class="built_in">async_read_some</span>(asio::<span class="built_in">buffer</span>(data_, max_length),</span><br><span class="line">            [<span class="keyword">this</span>, self](std::error_code ec, std::<span class="type">size_t</span> length) &#123;</span><br><span class="line">                <span class="keyword">if</span> (!ec) <span class="built_in">do_write</span>(length);</span><br><span class="line">            &#125;);</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="function"><span class="type">void</span> <span class="title">do_write</span><span class="params">(std::<span class="type">size_t</span> length)</span> </span>&#123;</span><br><span class="line">        <span class="function"><span class="keyword">auto</span> <span class="title">self</span><span class="params">(shared_from_this())</span></span>;</span><br><span class="line">        asio::<span class="built_in">async_write</span>(socket_, asio::<span class="built_in">buffer</span>(data_, length),</span><br><span class="line">            [<span class="keyword">this</span>, self](std::error_code ec, std::<span class="type">size_t</span> <span class="comment">/*length*/</span>) &#123;</span><br><span class="line">                <span class="keyword">if</span> (!ec) <span class="built_in">do_read</span>();</span><br><span class="line">            &#125;);</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    tcp::socket socket_;</span><br><span class="line">    <span class="type">char</span> data_[max_length];</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
+<p>一次 <code>do_read</code> 发起读、交出 lambda，然后返回；数据到了，lambda 被调用，它再调用 <code>do_write</code>；写完以后，另一个 lambda 又调用 <code>do_read</code>。一个顺序的“读—写—读—写”循环，被切成了几个函数。</p>
+<p>为了让它工作，程序员必须做两件编译器本来可以做的事：</p>
+<ol>
+<li><strong>把跨越等待的局部变量搬进对象成员</strong>：<code>data_</code> 从函数局部变量变成了 <code>session</code> 的成员。</li>
+<li><strong>记住执行到了哪里</strong>：不是用一个 <code>state</code> 变量，而是用“现在该调用哪个函数”来编码。</li>
+</ol>
+<p>这其实就是手工版的无栈协程。视频后面还提到了 Simon Tatham 在 2000 年写的《Coroutines in C》：用 <code>switch(state)</code> 和 <code>return</code> 把函数切成几段，局部变量必须声明成 <code>static</code> 才能在返回后保留。PuTTY 的 SSH 代码用过这个技巧。它证明了这套改写是机械可行的——既然机械，就可以交给编译器。</p>
+<p>回调的痛点也很明显：</p>
+<ul>
+<li>顺序流程被拆成多个函数，循环、条件、错误处理都会变形；</li>
+<li>局部变量的生命周期要人工管理；</li>
+<li>很容易忘记 <code>shared_from_this()</code> 之类的保活手段。</li>
+</ul>
+<p>它可以做到“一个线程服务很多连接”，但代价是代码不再像人思考的顺序。</p>
+<hr />
+<h2 id="四-有栈协程每个协程一块栈"><a class="markdownIt-Anchor" href="#四-有栈协程每个协程一块栈"></a> 四、有栈协程：每个协程一块栈</h2>
+<p>回调的“状态变量”是手工拆的。如果给每个协程一块<strong>自己的调用栈</strong>，就可以让函数停在任何调用深度，恢复时整块栈还在，局部变量自然还在。</p>
+<p>这条路的历史很长：</p>
+<ul>
+<li><strong>Simula</strong>（1960 年代）就给每个可暂停的对象一块栈。1964 年 SIMULA 里已经有了“可以停下再继续的对象”，Simula 67 用 <code>detach</code>/<code>resume</code> 表示停和继续。</li>
+<li><strong>Lua 5.0</strong>（2003）加入协程，起因之一是游戏开发者想要“暂停一个角色的脚本，过一会儿再继续”；等待往往发生在辅助函数里，整块栈留着就能深度挂起。</li>
+<li><strong>Go goroutine</strong>（2009 年公布，2012 年 Go 1.0）和 <strong>Java 虚拟线程</strong>（JDK 21，2023）都走这条路。</li>
+</ul>
+<p>但是，栈要多大？</p>
+<p>视频里说：分配时没人知道这个任务以后会调用多少层。给小了，函数调用再深一点就栈溢出；给大了，绝大多数空间是给“未来可能发生的调用”预留的，浪费严重。</p>
+<p>Go 的解法是把初始栈开得很小：Go 1.4 把默认初始栈从 8 KB 降到 2 KB，不够时再增长。增长有两种经典办法：</p>
+<ol>
+<li><strong>分段栈（segmented stack）</strong>：快用完时再分配一段。问题是函数在循环里反复调用、返回时，会反复分配和释放栈段（“hot split”）。Keith Randall 的设计文档里有一组数据：同一个循环在没碰到分段的情况是 1.26 秒，频繁触发热分裂时是 5.37 秒。</li>
+<li><strong>连续栈复制（contiguous stack）</strong>：把整块栈复制到一块更大的内存。Go 1.4 开始使用这种方案。但搬走以后，原来指向栈内对象的指针怎么办？必须逐个修正。</li>
+</ol>
+<p>Go 能搬栈，靠两条：</p>
+<ul>
+<li>编译器记录栈上哪些位置是指针（精确的 stack map）；</li>
+<li>指向栈上对象的指针只会出现在这块栈里（至少对 Go 的栈对象成立），所以需要修正的指针都在这块栈上。</li>
+</ul>
+<p>C++ 的处境不同。<strong>C++ 没有统一的“栈上哪些位置是指针”的元数据；指针可以存在全局变量、堆对象、其他线程的任何地方。</strong> Gor Nishanov 在 2018 年的 P1364R0 里写道：</p>
+<blockquote>
+<p>“Pointer adjustment is possible to do in a programming language with precise garbage collector, such as Go, but unfeasible in more traditional languages where it is not possible to freely move objects in memory.”</p>
+</blockquote>
+<p>Java 虚拟线程能走这条路，是因为 JVM 知道每个栈块里哪些位置是引用，栈可以放在 GC 堆里增长和移动。C++ 没有这个基础设施。</p>
+<p>所以，<strong>有栈协程在 C++ 里不是完全不能写</strong>——Boost.Context 可以用汇编写出上下文切换，Boost.Coroutine 用固定大小的栈（默认约 128 KB），Windows 也有 fiber（1996 年加入，栈和线程一样大，默认 1 MB）。问题是：</p>
+<ul>
+<li>栈不能像 Go 那样搬来搬去；</li>
+<li>栈大小只能事先定死，给小了溢出，给大了浪费；</li>
+<li>上下文切换依赖各平台汇编，不是标准 C++ 能表达的。</li>
+</ul>
+<p>Rust 也遇到过同样的问题：早期用过分段栈，2013 年放弃，2014 年的 RFC 230 在 1.0 前移除了 green threads / 运行时。视频里引用了当年的讨论：“Sound the death knell for segmented stacks.”</p>
+<p>这就是 C++ 选择无栈的历史背景：不是没有有栈方案，而是 <strong>C++ 的语言和运行时基础设施无法支撑“又小又能增长”的每个协程栈</strong>。</p>
+<hr />
+<h2 id="五-无栈协程编译器替你写状态机"><a class="markdownIt-Anchor" href="#五-无栈协程编译器替你写状态机"></a> 五、无栈协程：编译器替你写状态机</h2>
+<p>再看一眼那块栈。整块栈里，绝大部分空间是给未来可能发生的函数调用预留的；真正跨过暂停点、必须保留的，其实只有两样：</p>
+<ol>
+<li>执行到了哪里；</li>
+<li>当前函数自己的局部变量。</li>
+</ol>
+<p>如果只保留这两样，就可以把整个函数改写成“一个对象 + 一个状态机”：</p>
+<ul>
+<li>参数和局部变量变成对象的成员；</li>
+<li>用一个整数记录停在了哪一步；</li>
+<li>函数体变成一个按整数 <code>switch</code> 的恢复函数。</li>
+</ul>
+<p>C# 2.0（2005）的迭代器就是这样实现的。视频里给了一个简化的改写示意：</p>
+<figure class="highlight csharp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="function">IEnumerable&lt;<span class="built_in">int</span>&gt; <span class="title">Count</span>(<span class="params"><span class="built_in">int</span> n</span>)</span> &#123;</span><br><span class="line">    <span class="keyword">for</span> (<span class="built_in">int</span> i = <span class="number">0</span>; i &lt; n; ++i)</span><br><span class="line">        <span class="keyword">yield</span> <span class="keyword">return</span> i;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>编译器会生成类似这样的类（示意）：</p>
+<figure class="highlight csharp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title">CountIterator</span> &#123;</span><br><span class="line">    <span class="built_in">int</span> n;          <span class="comment">// 参数</span></span><br><span class="line">    <span class="built_in">int</span> i;          <span class="comment">// 局部变量</span></span><br><span class="line">    <span class="built_in">int</span> state;      <span class="comment">// 执行到了哪一步</span></span><br><span class="line">    <span class="built_in">int</span> current;</span><br><span class="line"></span><br><span class="line">    <span class="function"><span class="keyword">public</span> <span class="built_in">bool</span> <span class="title">MoveNext</span>()</span> &#123;</span><br><span class="line">        <span class="keyword">switch</span> (state) &#123;</span><br><span class="line">            <span class="keyword">case</span> <span class="number">0</span>: i = <span class="number">0</span>; <span class="keyword">break</span>;</span><br><span class="line">            <span class="keyword">case</span> <span class="number">1</span>: i++; <span class="keyword">break</span>;</span><br><span class="line">        &#125;</span><br><span class="line">        <span class="keyword">if</span> (i &lt; n) &#123;</span><br><span class="line">            current = i;</span><br><span class="line">            state = <span class="number">1</span>;</span><br><span class="line">            <span class="keyword">return</span> <span class="literal">true</span>;</span><br><span class="line">        &#125;</span><br><span class="line">        <span class="keyword">return</span> <span class="literal">false</span>;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>2007 年 F# 有了 <code>async</code>，2012 年 C# 5.0 有了 <code>async</code>/<code>await</code>。视频引用了 Stephen Toub 的说法：C# 编译器里，支持迭代器和支持 <code>async</code>/<code>await</code> 的逻辑大约 95% 是共用的。<code>await</code> 做的事情，本质上和迭代器里的 <code>yield</code> 是同一种“停在这里、把状态留在对象里、等别人恢复”。</p>
+<p>C++20 采纳的就是这条路线（微软的提案最初就来自 C# 的可恢复函数）。编译器负责：</p>
+<ul>
+<li>存放协程帧；</li>
+<li>保存跨挂起点的局部变量；</li>
+<li>生成恢复和销毁代码；</li>
+<li>在 <code>co_await</code>/<code>co_yield</code>/<code>co_return</code> 处按协议调用库提供的接口。</li>
+</ul>
+<p>它的优点：</p>
+<ul>
+<li>不需要独立栈，不需要搬栈；</li>
+<li>一个协程帧只保存这个函数真正需要的变量，通常很小；</li>
+<li>可以创建非常多的协程。</li>
+</ul>
+<p>它的限制也同样重要：</p>
+<ul>
+<li><strong>只能在协程函数自身写的 <code>co_await</code>/<code>co_yield</code> 处停</strong>。如果它调用了一个普通函数，普通函数里停不下来。</li>
+<li>如果一处很深的辅助函数需要等待，那个辅助函数和它上面的每一层调用者都必须改写成能返回“未完成”的形状。这就是“协程传染”，也叫 function coloring。</li>
+<li>你没法在 C++20 里做到“改了最底层一个函数，上层一行不改”，那是 Simula/Go/Java 那种有栈路线的能力。</li>
+<li>“传染”不是无栈的理论必然：JavaScript、Dart 这类语言也是无栈，但它们的运行时/事件循环替你把 API 统一了。C++ 没有默认运行时，所以这个“颜色”直接暴露给程序员。视频引用了 Bob Nystrom 的《What Color is Your Function?》来说明这一点。</li>
+</ul>
+<p>视频最后把这条历史线总结成一张对比：有栈能深入调用链、调用者不用改，但栈要提前给够、能搬；无栈帧小、不用知道指针，但只能在自己函数里停，而且改动会沿调用链向上传播。C++ 选择了后者。</p>
+<hr />
+<h2 id="六-20122019c20-的设计之争"><a class="markdownIt-Anchor" href="#六-20122019c20-的设计之争"></a> 六、2012–2019：C++20 的设计之争</h2>
+<p>C++20 并不是某个人某一天拍板的。视频用 EP18 的大半篇幅梳理论文和会议记录，这一段很值得看。</p>
+<h3 id="61-从-c-到微软提案"><a class="markdownIt-Anchor" href="#61-从-c-到微软提案"></a> 6.1 从 C# 到微软提案</h3>
+<p>2012 年 1 月，微软的 Niklas Gustafsson 等人提交了 N3327/N3328，主题是“可恢复函数”（resumable functions）。他们想解决的是文件读写、网络访问这类“大部分时间在等”的操作：</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="function">future&lt;<span class="type">void</span>&gt; <span class="title">save</span><span class="params">()</span></span>;</span><br></pre></td></tr></table></figure>
+<p>发起写文件后立刻返回一个 <code>future</code>，结果以后取。C++11 的 <code>std::future</code> 当时只有 <code>.get()</code> / <code>.wait()</code>，没有 <code>.then()</code>。Herb Sutter 在 2012 年 4 月提议把 <code>Task&lt;T&gt;.ContinueWith()</code> 改名为 <code>std::future&lt;T&gt;::then()</code>；如果不改写，只能停在 <code>.get()</code> 上等，或者反复查询。N3328 的方向是让编译器把“等等再继续”变成状态机，写成：</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">File file = await <span class="built_in">pick_file</span>();</span><br><span class="line"><span class="function">await <span class="title">write_file</span><span class="params">(file)</span></span>;</span><br><span class="line"><span class="built_in">show_saved</span>();</span><br></pre></td></tr></table></figure>
+<p>2012 年初稿里，<code>await</code> 后面的类型不一定是 <code>future</code>，只要有 <code>then()</code> 和 <code>get()</code> 就行。委员会反馈说这样太抽象；到 2013 年，提案收缩到只支持 <code>std::future</code>。这条路后来没有成为 C++20 的最终形态。</p>
+<h3 id="62-gor-nishanov-的重新设计"><a class="markdownIt-Anchor" href="#62-gor-nishanov-的重新设计"></a> 6.2 Gor Nishanov 的重新设计</h3>
+<p>2014 年，提案交到了微软的 Gor Nishanov 手里。他当时在为高性能 I/O 程序写代码，用的都是手写状态机：</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="type">void</span> <span class="title">on_event</span><span class="params">(Conn* c)</span> </span>&#123;</span><br><span class="line">    <span class="keyword">switch</span> (c-&gt;state) &#123;</span><br><span class="line">        <span class="keyword">case</span> <span class="number">0</span>:</span><br><span class="line">            c-&gt;state = <span class="number">1</span>;</span><br><span class="line">            <span class="built_in">read_async</span>(c);</span><br><span class="line">            <span class="keyword">return</span>;</span><br><span class="line">        <span class="keyword">case</span> <span class="number">1</span>:</span><br><span class="line">            c-&gt;state = <span class="number">2</span>;</span><br><span class="line">            <span class="built_in">write_async</span>(c);</span><br><span class="line">            <span class="keyword">return</span>;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>他的想法是：这种代码已经写烦了，让编译器来写状态机。但有一个转折：<strong><code>await</code> 后面不再要求是 <code>future</code></strong>。<code>await</code> 只需要在某个地方停下，拿到一个句柄；把句柄交给谁、什么时候调用 <code>resume()</code>，由库决定。这样同一个机制既能量：</p>
+<ul>
+<li>异步等待：把句柄交给写文件的操作，系统写完通知库，库再恢复；</li>
+<li>生成器：有人来要下一个数，就调用一次 <code>resume()</code>。</li>
+</ul>
+<p>这一步很关键。它把“语言”和“调度”分开了：语言只负责停、恢复和保存变量；什么时候恢复、在哪个线程恢复，交给库。</p>
+<p>Asio 的作者 Christopher Kohlhoff 在 2015 年提出过另一套可恢复表达式方案（P0114R0）。Nishanov 在同一年的 P0171R0 里回应：</p>
+<blockquote>
+<p>“We completely agree with P0114 that scheduling logic should not be embedded in the language.”</p>
+</blockquote>
+<p>这一点上两边是一致的。后来 C++/WinRT 选择恢复回界面线程，Asio、folly 等库则在启动时指定 executor；标准库直到 C++26 的 <code>std::execution</code> 才有了一个统一的 <code>scheduler</code> 抽象。</p>
+<h3 id="63-2018-年-google-的质疑"><a class="markdownIt-Anchor" href="#63-2018-年-google-的质疑"></a> 6.3 2018 年 Google 的质疑</h3>
+<p>2017 年底，协程作为技术规范（Coroutines TS）发布，已经有编译器可以试用。Google 在 2018 年初做了一次评估，并提交了 P0973R0。他们提出了两个问题：</p>
+<ol>
+<li><strong>隐式内存分配违反零开销原则</strong>。Google 的 C++ 代码不使用异常，错误通过返回值（<code>StatusOr</code>）传递；如果为了用 <code>co_await</code> 写错误处理，每个函数都可能多一次堆分配，代价不可接受。</li>
+<li>他们已经在用宏模拟类似的控制流，而且很难阻止用户继续这么干。</li>
+</ol>
+<p>Nishanov 在 P0978R0 里回应：协程是为异步程序和生成器设计的，错误处理属于“非传统用法”；但错误处理确实不一定需要分配，编译器在函数停下后不再恢复时可以把分配优化掉。</p>
+<p>2018 年 5 月，Google 又提出了 P1063R0（Core Coroutines），换了一个接口：协程写成一个表达式，返回一个“帧对象”，帧放在哪里由调用者决定，不强制堆分配。问题在于：</p>
+<ul>
+<li>帧里要存哪些变量要等优化之后才能确定，大小很难在调用点知道；</li>
+<li>递归生成器（每层递归都有自己的帧）会让静态大小更难算；</li>
+<li>要把它做进 C++ 的类型系统，改动太大。</li>
+</ul>
+<p>2019 年 2 月，两边合写了 P1492R0。在夏威夷科纳的会议上，委员会选择了“帧留给编译器”的方案：库可以更灵活，编译器不必提前知道帧大小，马上就能用。代价是<strong>可能多出来一次内存分配</strong>。视频里说，科纳的表决结果是 48 票赞成、15 票反对。</p>
+<p>这段历史解释了今天 C++ 协程的很多“不方便”：</p>
+<ul>
+<li>为什么用户要写 <code>promise_type</code>、<code>awaiter</code>；</li>
+<li>为什么 <code>co_await</code> 后面什么类型都可以，只要有等待协议；</li>
+<li>为什么编译器会为协程分配帧，而且标准不保证省掉；</li>
+<li>为什么“用 <code>co_await</code> 写错误处理”至今仍有争议：2026 年 Barry Revzin 的 P2561R3 还在讨论加一个类似 Rust <code>?</code> 的 <code>try</code> 运算符，因为用 <code>co_await</code> 模拟错误处理，简单函数在 Clang/GCC <code>-O2</code> 下仍然会分配一次。</li>
+</ul>
+<h3 id="64-协程帧长什么样"><a class="markdownIt-Anchor" href="#64-协程帧长什么样"></a> 6.4 协程帧长什么样</h3>
+<p>EP18 用 Clang 23 和 GCC 16（64 位）打印了一个 <code>iota(3)</code> 在 <code>i == 2</code> 时停下的协程帧。Clang 下大约是 32 字节：</p>
+<table>
+<thead>
+<tr>
+<th>偏移</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>+0</td>
+<td>resume 函数指针（恢复执行）</td>
+</tr>
+<tr>
+<td>+8</td>
+<td>destroy 函数指针（销毁帧）</td>
+</tr>
+<tr>
+<td>+16</td>
+<td>promise 对象（生成器通常在里面存当前值）</td>
+</tr>
+<tr>
+<td>+20</td>
+<td>参数 <code>n</code></td>
+</tr>
+<tr>
+<td>+24</td>
+<td>局部变量 <code>i</code></td>
+</tr>
+<tr>
+<td>+28</td>
+<td>停在哪一步（状态）</td>
+</tr>
+</tbody>
+</table>
+<p>GCC 的布局不同，大约 40 字节，还多了一些编译器自己的标记。<strong>标准没有规定帧的布局</strong>：哪些字段怎么排列、帧放在哪里（堆、调用者栈帧）都由实现决定。</p>
+<hr />
+<h2 id="七-标准库为什么没跟上"><a class="markdownIt-Anchor" href="#七-标准库为什么没跟上"></a> 七、标准库为什么没跟上</h2>
+<h3 id="71-2019-年的那句追问"><a class="markdownIt-Anchor" href="#71-2019-年的那句追问"></a> 7.1 2019 年的那句追问</h3>
+<p>2019 年 2 月的科纳会议，协程的语言部分通过了；但标准库里的两个配套类型没有跟上：</p>
+<ul>
+<li>生成器（generator）：设计问题还没解决；</li>
+<li>任务（task）：提案还没交上来。</li>
+</ul>
+<p>2019 年 10 月，Ville Voutilainen 在 P0592 里写道：</p>
+<blockquote>
+<p>“Coroutines are in C++20. The only problem is that users can’t do anything with them, because there are no types that are coroutine-aware.”</p>
+</blockquote>
+<p>这就是视频开头那句“唯一的问题是，用户拿它什么也做不了”的出处。</p>
+<p>cppreference 上就有一个这样的例子：函数里只有一行循环，为了用 <code>co_yield</code>，得先写一个 <code>Generator</code> 类，从 <code>promise_type</code> 到 <code>yield_value</code>、<code>get_return_object</code>，一共七十多行。视频数了一下，是 74 行。</p>
+<h3 id="72-后来的进展"><a class="markdownIt-Anchor" href="#72-后来的进展"></a> 7.2 后来的进展</h3>
+<ul>
+<li><strong>C++23</strong>：<code>std::generator</code>（P2502R2），开箱即用的生成器；还提供了 <code>begin()</code>/<code>end()</code>，可以直接放进范围 <code>for</code>。标准生成器还优化了递归生成器的转交：<code>co_yield std::ranges::elements_of(...)</code> 可以直接恢复最里层的生成器，而不是让值一层层传上来。</li>
+<li><strong>C++26</strong>：<code>std::execution</code>（P2300R10，2024 年 6 月通过）和 <code>std::execution::task</code>（P3552R3，2025 年 6 月通过）。</li>
+<li><code>std::execution</code> 提供了 <code>scheduler</code> 这个统一接口，用来回答“在哪个线程恢复”。标准库的 <code>task</code> 通过它把恢复工作交给窗口库的界面线程、线程池或其他执行器。</li>
+</ul>
+<p>为什么 task 需要 <code>std::execution</code> 先落地？因为“由哪个线程来恢复”没有统一答案：</p>
+<ul>
+<li>窗口程序：必须回到界面线程；</li>
+<li>服务器：线程池里哪个线程空着就由谁来；</li>
+<li>还有些程序会把同一个连接的代码固定在一个线程上，省得加锁。</li>
+</ul>
+<p>语言不应该替所有程序选定其中一种。因此，C<ins>20 只给了语言机制；要标准化一个通用的 <code>task</code>，就得先标准化线程/执行器的抽象。<code>std::execution</code> 的最早提案 P0443R0 可以追溯到 2016 年，2024 年才进入 C</ins>26 草案；task 在 2025 年才进入。</p>
+<p>这段历史也解释了 Google C++ 风格指南的变化：2025 年年中以前，Coroutines 一栏写的是 “Do not use coroutines (yet).”；现在改为只允许使用项目批准过的协程库，并明确不要自己写 promise/awaitable 类型。标准库没配齐时，大家用的是 Asio、folly 等第三方库；Google 内部也有自己的协程库。</p>
+<h3 id="73-一个截至-2026-年底的补充"><a class="markdownIt-Anchor" href="#73-一个截至-2026-年底的补充"></a> 7.3 一个截至 2026 年底的补充</h3>
+<blockquote>
+<p>以下内容不是视频原话。截至 2026 年 12 月 26 日，C<ins>26 尚未正式发布。2026 年的首轮 DIS 投票未通过，公开纪要显示主要争议集中在 contracts（P2900），而不是协程的 task；task 仍在工作草案中，但 P4007R1 等文件仍列出它的未决问题。也就是说，“task 进入了 C</ins>26 草案”和“C++26 已经定稿”是两件事。参考 P4443R0、N5071。</p>
+</blockquote>
+<p>视频录制时还提到：GCC、Clang、MSVC 都还没有实现 <code>std::execution::task</code>，libc++ 的 <code>std::generator</code> 也还没有合入。到 2026 年底，想用协程写异步程序，实际选择仍然是 Asio、folly 这类已经成熟的库。</p>
+<hr />
+<h2 id="八-gor-nishanov"><a class="markdownIt-Anchor" href="#八-gor-nishanov"></a> 八、Gor Nishanov</h2>
+<p>EP18 的结尾把这一期献给了 Gor Nishanov（1971–2026）。他在 2026 年 6 月底去世。</p>
+<p>Gor 是 C++ 协程的主要架构者：从 N4134/N4286/N4402 的可恢复函数提案，到 Coroutines TS，再到 2019 年把协程合并进 C<ins>20 的 P0912R5，他都是核心作者。他不仅推动设计，还在微软 Visual C</ins> 和 Clang/LLVM 两套编译器里实现了协程。Herb Sutter 在悼念文章里说，他多年来一直帮其他公司的委员会成员改进那些“与自己的提案竞争”的协程论文，常常工作到深夜。</p>
+<p>C++20 于 2020 年 2 月在布拉格定稿，协程是其中的一部分。今天写 <code>co_await</code> 时，背后仍有他推动的那套“语言停、库调度”的契约。</p>
+<hr />
+<h2 id="九-读完之后"><a class="markdownIt-Anchor" href="#九-读完之后"></a> 九、读完之后</h2>
+<p>如果把两期视频压缩成对学习最有用的几句话：</p>
+<ol>
+<li><strong>协程不是线程，也不是异步 I/O</strong>。它只是“能停能继续的函数”；线程、事件循环、I/O 完成通知是另外的事。</li>
+<li><strong>有栈/无栈是“栈”的选择不是“堆”的选择</strong>。C++ 无栈决定的是“可以在哪里停”，不是“状态放在哪里”。</li>
+<li><strong>无栈的代价是传染</strong>：一处要等，从它到调用者的整条路径都得能处理“还没完成”。</li>
+<li><strong>C++20 只解决了“停与恢复”</strong>；promise、awaiter、task、generator、调度器是库的事。这也是为什么标准库晚了五年。</li>
+<li><strong>标准库的滞后不是编译器不会停函数，而是设计空间太大</strong>：帧放哪、什么时候恢复、在哪个线程恢复、要不要分配、错误怎么传播，每一项都要达成共识。</li>
+</ol>
+<p>想从零理解协程的机制，可以看<a href="/cpp-coroutine-from-scratch/">从暂停一个函数说起：C++20 协程的底层原理与运行机制</a>；想查阅具体的 promise/awaiter 协议、生成器和常见陷阱，可以看<a href="/coroutine/">C++20 Coroutine-协程</a>。</p>
+<hr />
+<h2 id="参考资料"><a class="markdownIt-Anchor" href="#参考资料"></a> 参考资料</h2>
+<ul>
+<li><strong>视频</strong>：<a target="_blank" rel="noopener" href="https://www.bilibili.com/video/BV1ubCLzDE7h">EP17 C++协程的前世今生</a>、<a target="_blank" rel="noopener" href="https://www.bilibili.com/video/BV1jsS4zyExx">EP18 C++20 就有了协程，标准库为什么没跟上？</a></li>
+<li><strong>Conway 1963</strong>：<a target="_blank" rel="noopener" href="https://dl.acm.org/doi/10.1145/366663.366704">Design of a Separable Transition-Diagram Compiler</a></li>
+<li><strong>C++ 历史</strong>：<a target="_blank" rel="noopener" href="https://wg21.link/n3328">N3328</a>、<a target="_blank" rel="noopener" href="https://isocpp.org/files/papers/N4402.pdf">N4402</a>、<a target="_blank" rel="noopener" href="https://wg21.link/p1364r0">P1364R0</a>、<a target="_blank" rel="noopener" href="https://wg21.link/p0912r5">P0912R5</a></li>
+<li><strong>设计争论</strong>：<a target="_blank" rel="noopener" href="https://wg21.link/p0973r0">P0973R0</a>、<a target="_blank" rel="noopener" href="https://wg21.link/p0978r0">P0978R0</a>、<a target="_blank" rel="noopener" href="https://wg21.link/p1063r0">P1063R0</a>、<a target="_blank" rel="noopener" href="https://wg21.link/p1492r0">P1492R0</a></li>
+<li><strong>标准库演进</strong>：<a target="_blank" rel="noopener" href="https://wg21.link/p0592r3">P0592R3</a>、<a target="_blank" rel="noopener" href="https://wg21.link/p2502r2">P2502R2</a>、<a target="_blank" rel="noopener" href="https://wg21.link/p2300r10">P2300R10</a>、<a target="_blank" rel="noopener" href="https://wg21.link/p3552r3">P3552R3</a></li>
+<li><strong>C++26 状态</strong>：<a target="_blank" rel="noopener" href="https://wg21.link/p4443r0">P4443R0</a>、<a target="_blank" rel="noopener" href="https://wg21.link/p4007r1">P4007R1</a>、<a target="_blank" rel="noopener" href="https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2026/n5071.html">N5071</a></li>
+<li><strong>其他</strong>：<a target="_blank" rel="noopener" href="https://en.cppreference.com/w/cpp/language/coroutines">cppreference Coroutines</a>、<a target="_blank" rel="noopener" href="https://go.dev/doc/go1.4">Go 1.4 release notes</a>、<a target="_blank" rel="noopener" href="https://openjdk.org/jeps/444">JEP 444: Virtual Threads</a>、<a target="_blank" rel="noopener" href="https://journal.stuffwithstuff.com/2015/02/01/what-color-is-your-function/">What Color is Your Function?</a>、<a target="_blank" rel="noopener" href="https://herbsutter.com/2026/06/28/gor-nishanov-1971-2026/">Herb Sutter: Gor Nishanov (1971–2026)</a></li>
+</ul>
+
+    </div>
+
+    
+    
+    
+        <div class="reward-container">
+  <div>Buy me a coffee please.</div>
+  <button onclick="var qr = document.getElementById('qr'); qr.style.display = (qr.style.display === 'none') ? 'block' : 'none';">
+    Donate
+  </button>
+  <div id="qr" style="display: none;">
+      
+      <div style="display: inline-block;">
+        <img src="/images/wechatpay.jpg" alt="lsqyling WeChat Pay">
+        <p>WeChat Pay</p>
+      </div>
+
+  </div>
+</div>
+
+
+      <footer class="post-footer">
+          
+          <div class="post-tags">
+              <a href="/tags/Coroutine/" rel="tag"><i class="fa fa-tag"></i> Coroutine</a>
+              <a href="/tags/C/" rel="tag"><i class="fa fa-tag"></i> C++</a>
+              <a href="/tags/%E6%A0%87%E5%87%86%E6%BC%94%E8%BF%9B/" rel="tag"><i class="fa fa-tag"></i> 标准演进</a>
+              <a href="/tags/%E8%A7%86%E9%A2%91%E7%AC%94%E8%AE%B0/" rel="tag"><i class="fa fa-tag"></i> 视频笔记</a>
+          </div>
+
+        
+
+
+        
+    <div class="post-nav">
+      <div class="post-nav-item">
+    <a href="/linux-mmu-cheatsheet/" rel="prev" title="Linux MMU 面试速查卡">
+      <i class="fa fa-chevron-left"></i> Linux MMU 面试速查卡
+    </a></div>
+      <div class="post-nav-item">
+    <a href="/cpp-coroutine-from-scratch/" rel="next" title="从暂停一个函数说起：C++20 协程的底层原理与运行机制">
+      从暂停一个函数说起：C++20 协程的底层原理与运行机制 <i class="fa fa-chevron-right"></i>
+    </a></div>
+    </div>
+      </footer>
+    
+  </article>
+  
+  
+  
+
+
+
+          </div>
+          
+
+<script>
+  window.addEventListener('tabs:register', () => {
+    let { activeClass } = CONFIG.comments;
+    if (CONFIG.comments.storage) {
+      activeClass = localStorage.getItem('comments_active') || activeClass;
+    }
+    if (activeClass) {
+      let activeTab = document.querySelector(`a[href="#comment-${activeClass}"]`);
+      if (activeTab) {
+        activeTab.click();
+      }
+    }
+  });
+  if (CONFIG.comments.storage) {
+    window.addEventListener('tabs:click', event => {
+      if (!event.target.matches('.tabs-comment .tab-content .tab-pane')) return;
+      let commentClass = event.target.classList[1];
+      localStorage.setItem('comments_active', commentClass);
+    });
+  }
+</script>
+
+        </div>
+          
+  
+  <div class="toggle sidebar-toggle">
+    <span class="toggle-line toggle-line-first"></span>
+    <span class="toggle-line toggle-line-middle"></span>
+    <span class="toggle-line toggle-line-last"></span>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-inner">
+
+      <ul class="sidebar-nav motion-element">
+        <li class="sidebar-nav-toc">
+          Table of Contents
+        </li>
+        <li class="sidebar-nav-overview">
+          Overview
+        </li>
+      </ul>
+
+      <!--noindex-->
+      <div class="post-toc-wrap sidebar-panel">
+          <div class="post-toc motion-element"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%85%88%E8%AF%B4%E7%BB%93%E8%AE%BA"><span class="nav-number">1.</span> <span class="nav-text"> 先说结论</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%80-%E8%83%BD%E5%81%9C%E4%B8%8B%E6%9D%A5%E7%9A%84%E5%87%BD%E6%95%B0"><span class="nav-number">2.</span> <span class="nav-text"> 一、能停下来的函数</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BA%8C-%E7%BA%BF%E7%A8%8B%E7%8E%B0%E6%88%90%E7%9A%84%E6%9C%89%E6%A0%88%E6%89%A7%E8%A1%8C"><span class="nav-number">3.</span> <span class="nav-text"> 二、线程：现成的“有栈执行”</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%89-%E5%9B%9E%E8%B0%83%E6%89%8B%E5%B7%A5%E5%86%99%E4%B8%80%E4%B8%AA%E7%8A%B6%E6%80%81%E6%9C%BA"><span class="nav-number">4.</span> <span class="nav-text"> 三、回调：手工写一个状态机</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%9B%9B-%E6%9C%89%E6%A0%88%E5%8D%8F%E7%A8%8B%E6%AF%8F%E4%B8%AA%E5%8D%8F%E7%A8%8B%E4%B8%80%E5%9D%97%E6%A0%88"><span class="nav-number">5.</span> <span class="nav-text"> 四、有栈协程：每个协程一块栈</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BA%94-%E6%97%A0%E6%A0%88%E5%8D%8F%E7%A8%8B%E7%BC%96%E8%AF%91%E5%99%A8%E6%9B%BF%E4%BD%A0%E5%86%99%E7%8A%B6%E6%80%81%E6%9C%BA"><span class="nav-number">6.</span> <span class="nav-text"> 五、无栈协程：编译器替你写状态机</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%85%AD-20122019c20-%E7%9A%84%E8%AE%BE%E8%AE%A1%E4%B9%8B%E4%BA%89"><span class="nav-number">7.</span> <span class="nav-text"> 六、2012–2019：C++20 的设计之争</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#61-%E4%BB%8E-c-%E5%88%B0%E5%BE%AE%E8%BD%AF%E6%8F%90%E6%A1%88"><span class="nav-number">7.1.</span> <span class="nav-text"> 6.1 从 C# 到微软提案</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#62-gor-nishanov-%E7%9A%84%E9%87%8D%E6%96%B0%E8%AE%BE%E8%AE%A1"><span class="nav-number">7.2.</span> <span class="nav-text"> 6.2 Gor Nishanov 的重新设计</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#63-2018-%E5%B9%B4-google-%E7%9A%84%E8%B4%A8%E7%96%91"><span class="nav-number">7.3.</span> <span class="nav-text"> 6.3 2018 年 Google 的质疑</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#64-%E5%8D%8F%E7%A8%8B%E5%B8%A7%E9%95%BF%E4%BB%80%E4%B9%88%E6%A0%B7"><span class="nav-number">7.4.</span> <span class="nav-text"> 6.4 协程帧长什么样</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%83-%E6%A0%87%E5%87%86%E5%BA%93%E4%B8%BA%E4%BB%80%E4%B9%88%E6%B2%A1%E8%B7%9F%E4%B8%8A"><span class="nav-number">8.</span> <span class="nav-text"> 七、标准库为什么没跟上</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#71-2019-%E5%B9%B4%E7%9A%84%E9%82%A3%E5%8F%A5%E8%BF%BD%E9%97%AE"><span class="nav-number">8.1.</span> <span class="nav-text"> 7.1 2019 年的那句追问</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#72-%E5%90%8E%E6%9D%A5%E7%9A%84%E8%BF%9B%E5%B1%95"><span class="nav-number">8.2.</span> <span class="nav-text"> 7.2 后来的进展</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#73-%E4%B8%80%E4%B8%AA%E6%88%AA%E8%87%B3-2026-%E5%B9%B4%E5%BA%95%E7%9A%84%E8%A1%A5%E5%85%85"><span class="nav-number">8.3.</span> <span class="nav-text"> 7.3 一个截至 2026 年底的补充</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%85%AB-gor-nishanov"><span class="nav-number">9.</span> <span class="nav-text"> 八、Gor Nishanov</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B9%9D-%E8%AF%BB%E5%AE%8C%E4%B9%8B%E5%90%8E"><span class="nav-number">10.</span> <span class="nav-text"> 九、读完之后</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%8F%82%E8%80%83%E8%B5%84%E6%96%99"><span class="nav-number">11.</span> <span class="nav-text"> 参考资料</span></a></li></ol></div>
+      </div>
+      <!--/noindex-->
+
+      <div class="site-overview-wrap sidebar-panel">
+        <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="lsqyling"
+      src="/images/rabbit_cartoon.jpeg">
+  <p class="site-author-name" itemprop="name">lsqyling</p>
+  <div class="site-description" itemprop="description">技术分享</div>
+</div>
+<div class="site-state-wrap motion-element">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+          <a href="/archives/">
+        
+          <span class="site-state-item-count">39</span>
+          <span class="site-state-item-name">posts</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-tags">
+            <a href="/tags/">
+          
+        <span class="site-state-item-count">20</span>
+        <span class="site-state-item-name">tags</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author motion-element">
+      <span class="links-of-author-item">
+        <a href="https://github.com/lsqyling" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;lsqyling" rel="noopener" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="mailto:1058018384@qq.com" title="E-Mail → mailto:1058018384@qq.com" rel="noopener" target="_blank"><i class="fa fa-envelope fa-fw"></i>E-Mail</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="https://space.bilibili.com/354741030/favlist" title="Bilibili → https:&#x2F;&#x2F;space.bilibili.com&#x2F;354741030&#x2F;favlist" rel="noopener" target="_blank"><i class="fa custom bilibili fa-fw"></i>Bilibili</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="https://weibo.com/" title="Weibo → https:&#x2F;&#x2F;weibo.com" rel="noopener" target="_blank"><i class="fab fa-weibo fa-fw"></i>Weibo</a>
+      </span>
+  </div>
+
+
+
+      </div>
+        <div class="back-to-top motion-element">
+          <i class="fa fa-arrow-up"></i>
+          <span>0%</span>
+        </div>
+
+    </div>
+  </aside>
+  <div id="sidebar-dimmer"></div>
+
+
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        
+
+        
+
+<div class="copyright">
+  
+  &copy; 
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-heart"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">lsqyling</span>
+</div>
+
+        
+
+
+
+
+
+
+
+
+      </div>
+    </footer>
+  </div>
+
+  
+  <script src="/lib/anime.min.js"></script>
+  <script src="/lib/velocity/velocity.min.js"></script>
+  <script src="/lib/velocity/velocity.ui.min.js"></script>
+
+<script src="/js/utils.js"></script>
+
+<script src="/js/motion.js"></script>
+
+
+<script src="/js/schemes/pisces.js"></script>
+
+
+<script src="/js/next-boot.js"></script>
+
+
+
+
+  
+
+
+
+
+  
+<script src="/js/local-search.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+  
+
+  
+
+</body>
+</html>
