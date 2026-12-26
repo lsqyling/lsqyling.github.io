@@ -237,7 +237,7 @@
               <span class="post-meta-item-text">Posted on</span>
               
 
-              <time title="Created: 2026-12-26 12:24:00 / Modified: 12:27:55" itemprop="dateCreated datePublished" datetime="2026-12-26T12:24:00+08:00">2026-12-26</time>
+              <time title="Created: 2026-12-26 12:24:00 / Modified: 13:02:28" itemprop="dateCreated datePublished" datetime="2026-12-26T12:24:00+08:00">2026-12-26</time>
             </span>
 
           
@@ -252,7 +252,7 @@
 
       
           <blockquote>
-<p>协程不是线程，也不是异步 I/O。它只是“能停能继续的函数”。本文从一次协程调用开始，沿着协程帧、<code>co_await</code> 协议、状态机和调度器，把 C++20 协程的执行流程一层层拆开。</p>
+<p>协程不是线程，也不是异步 I/O。它只是“能停能继续的函数”。本文从一次协程调用开始，沿着协程帧、<code>co_await</code> 协议、状态机和调度器，把 C++20 协程的执行流程一层层拆开；最后把这些机制放回 <a target="_blank" rel="noopener" href="https://github.com/lsqyling/coronet">coronet</a> 的真实代码：<code>task</code>、<code>io_context</code>、<code>sock.recv/send</code> 和 epoll awaiter。</p>
 </blockquote>
           <!--noindex-->
             <div class="post-button">
