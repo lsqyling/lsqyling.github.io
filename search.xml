@@ -26079,7 +26079,7 @@ flowchart LR
       </tags>
   </entry>
   <entry>
-    <title>C++ 协程的六十年：从 Conway 到 C++26（《C++拆解室》EP17/EP18 笔记）</title>
+    <title>C++ 协程的六十年：从 Conway 到 C++26</title>
     <url>/cpp-coroutine-history/</url>
     <content><![CDATA[<blockquote>
 <p>这两期《C<ins>拆解室》把 C</ins> 协程从 1963 年的 Conway 论文一路讲到 C<ins>26：协程是什么、为什么 C</ins> 最终选择无栈实现、为什么语言有了而标准库迟迟没有跟上。本文按视频脉络整理，并对关键论文、时间线做了补充核对。文中带「补充」标记的内容来自公开论文和其他资料，不是视频原话。</p>
